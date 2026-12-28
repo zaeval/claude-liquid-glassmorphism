@@ -28,13 +28,12 @@
     D.Field('메일', D.Input({ type: 'email', placeholder: 'mina@example.com', clear: true }), '여기에 쓰면 칸이 유리가 됩니다.'),
     D.Field('할 수 있는 일', D.Select(1, [[1, '보기만'], [2, '고치기'], [3, '모두']])),
     h('div.row.end', D.Button('취소', { onclick: close }), D.Button('초대', { kind: 'primary', onclick: () => { close(); D.Toast('초대 메일을 보냈습니다', { offer: { label: '되돌리기', run() {} } }); } }))), { from });
-  const look = D.Button('어둡게', { floats: true, onclick: () => { const dark = D.theme.now === 'light'; D.theme.choose(dark ? 'dark' : 'light'); look.textContent = dark ? '밝게' : '어둡게'; } });
   const project = D.Button('온빵 쇼핑몰 ▾', { floats: true, onclick: () => D.Menu(project, [{ group: '프로젝트' }, { label: '온빵 쇼핑몰', chosen: true }, { label: '온빵 앱' }, { group: '계정' }, { label: '구성원 초대', run: () => invite(project) }, { label: '로그아웃', danger: true }]) });
   const more = button => D.Menu(button, [{ label: '이름 바꾸기' }, { label: '크게 보기' }, { label: '지우기', danger: true, run: () => D.Confirm('이 타일을 지울까요?', '대시보드에서만 사라지고 인사이트는 남습니다.', '지우기', () => D.Toast('지웠습니다'), { from: button }) }]);
   const add = D.Button('초대', { floats: true, onclick: () => invite(add) });
 
   document.body.append(
-    D.TopBar({ name: 'indexing dog', current: 'a', items: [['a', '분석'], ['b', '활동'], ['c', '메시지'], ['d', '제품'], ['e', '데이터']], tools: [look, project] }),
+    D.TopBar({ current: 'a', items: [['a', '분석'], ['b', '활동'], ['c', '메시지'], ['d', '제품'], ['e', '데이터']], tools: [D.ThemeSwitch(), project] }),
     h('main.page',
       D.Greeting('좋은 아침이에요', '어제는 705명이 다녀갔고 주문은 190건입니다. 지난주 같은 날보다 28% 많습니다.', { tone: 'sand', tools: [D.Button('아침 대시보드', { floats: true, kind: 'primary' }), add] }),
       h('div.three',

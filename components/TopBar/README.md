@@ -1,11 +1,11 @@
 페이지 맨 위에 떠 있는 유리 세 조각: 이름, 메뉴, 나에게 딸린 것.
 
 ```js
-TopBar({ name: 'indexing dog', current: 'a', items: [['a', '분석'], ['b', '활동']], onpick: go,
-  tools: [Button(['소식', h('span.count', '3')], { floats: true })] })
+TopBar({ current: 'a', items: [['a', '분석'], ['b', '활동']], onpick: go,
+  tools: [Button(['소식', h('span.count', '3')], { floats: true }), ThemeSwitch()] })
 ```
 
-`mark`를 주지 않으면 개 로고가 나온다. `items`는 `[값, 이름]`의 목록, `tools`는 유리 버튼의 목록이다. 부모가 스크롤되면 위에 붙어 있다.
+이름 자리에는 `Logo`가 나온다. 다른 제품이면 `mark`와 `name`을 준다. `items`는 `[값, 이름]`의 목록, `tools`는 유리 버튼의 목록이다. 부모가 스크롤되면 위에 붙어 있다.
 
 ## 지킬 것
 

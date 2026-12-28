@@ -8,7 +8,7 @@ indexing dog의 디자인 시스템. Anthropic이나 Apple이 만든 것이 아�
 
 ![밝은 화면](docs/light.jpg)
 
-| 어두운 화면 | 창이 열리면 뒤가 흐려진다 |
+| 어두운 화면 | 창이 열리면 페이지에 있는 것이 하나씩 흐려진다 |
 |---|---|
 | ![어두운 화면](docs/dark.jpg) | ![창](docs/dialog.jpg) |
 
@@ -25,7 +25,7 @@ node tools/look.mjs
 ```
 
 - http://127.0.0.1:4173/index.html 은 움직이는 데모다.
-- http://127.0.0.1:4173/ 은 컴포넌트 35개의 미리 보기다. 어두운 화면은 `/?theme=dark`.
+- http://127.0.0.1:4173/ 은 컴포넌트 38개의 미리 보기다. 어두운 화면은 `/?theme=dark`.
 
 ## 쓰기
 

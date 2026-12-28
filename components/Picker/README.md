@@ -10,4 +10,4 @@ Picker(button, { hint: '이벤트 검색', options: [{ value, label: '$pageview'
 
 - 자주 쓰는 것을 먼저 준다.
 - `note`에는 뜻이나 횟수를 적는다. 같은 이름을 구별하게 한다.
-- 일곱 개 이하면 `Select`나 `Menu`가 낫다.
+- 열다섯 개 이하면 `Select`가 낫다.

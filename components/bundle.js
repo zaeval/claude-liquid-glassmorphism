@@ -1,8 +1,34 @@
-/* @ds-bundle: {"format":4,"namespace":"IndexingDog","components":[{"name":"Glass"},{"name":"Button"},{"name":"TopBar"},{"name":"Tabs"},{"name":"Menu"},{"name":"Picker"},{"name":"Dialog"},{"name":"Toast"},{"name":"Tooltip"},{"name":"Switch"},{"name":"Slider"},{"name":"Composer"},{"name":"SelectionBar"},{"name":"SideNav"},{"name":"Field"},{"name":"Checkbox"},{"name":"Chip"},{"name":"Badge"},{"name":"Notice"},{"name":"Greeting"},{"name":"Card"},{"name":"Tile"},{"name":"Table"},{"name":"Details"},{"name":"Code"},{"name":"Empty"},{"name":"Chart"},{"name":"Hero"},{"name":"Ranks"},{"name":"Shares"},{"name":"Funnel"},{"name":"Retention"},{"name":"Calendar"},{"name":"Interval"},{"name":"Meter"}]} */
+/* @ds-bundle: {"format":4,"namespace":"IndexingDog","components":[{"name":"Glass"},{"name":"Button"},{"name":"ThemeSwitch"},{"name":"TopBar"},{"name":"Tabs"},{"name":"Menu"},{"name":"Picker"},{"name":"Dialog"},{"name":"Toast"},{"name":"Tooltip"},{"name":"Switch"},{"name":"Slider"},{"name":"Composer"},{"name":"SelectionBar"},{"name":"SideNav"},{"name":"Field"},{"name":"Select"},{"name":"Checkbox"},{"name":"Chip"},{"name":"Badge"},{"name":"Notice"},{"name":"Logo"},{"name":"Greeting"},{"name":"Card"},{"name":"Tile"},{"name":"Table"},{"name":"Details"},{"name":"Code"},{"name":"Empty"},{"name":"Chart"},{"name":"Hero"},{"name":"Ranks"},{"name":"Shares"},{"name":"Funnel"},{"name":"Retention"},{"name":"Calendar"},{"name":"Interval"},{"name":"Meter"}]} */
 (() => {
 'use strict';
 /** The outline of the dog, as in assets/Logos/indexing-dog.svg. */
 const DOG = 'M4.53 9.61C4.39 11.16 3.55 14.17 2.82 15.56C2.32 16.51 1.14 18.02 .93 18.99C1.54 18.74 2.11 18.31 2.72 18.03C4.33 17.28 6.61 16.73 7.92 15.56C8.67 14.9 9.13 13.95 9.65 13.11C10.61 11.57 12.1 9.62 14.1 9.77C14.54 9.8 15.09 9.86 15.46 10.08C13.99 10.43 12.23 10.56 11.59 12.23C11.08 13.54 11.68 14.73 10.8 16.17C10.15 17.22 9.03 17.62 8.06 18.28C8.41 18.42 8.83 18.42 9.2 18.49C9.85 18.62 10.49 18.79 11.12 19.01C12.9 19.63 14.56 20.69 15.74 22.18C16.02 22.53 16.24 22.92 16.5 23.28C16.6 22.9 16.48 22.39 16.4 22C16.23 21.1 15.9 20.23 15.44 19.43C14.41 17.63 13.02 16.32 13.04 14.09C13.05 13.35 13.22 12.63 13.57 11.97C14.48 10.28 15.46 10.88 16.97 10.84C17.45 10.83 17.93 10.63 18.41 10.66C19.1 10.69 19.72 10.89 20.41 10.67C21.48 10.32 22.08 9.36 22.33 8.31C22.39 8.09 22.37 7.84 22.44 7.64C22.49 7.49 22.63 7.39 22.7 7.26C22.9 6.87 23.17 6.14 23.06 5.7C22.89 5.03 21.77 5 21.22 4.92C20.33 4.8 17.39 4.7 16.87 4.51C16.32 4.31 15.82 3.82 15.73 3.23C16.21 3.54 16.57 3.95 17.16 4.02C17.1 3.86 17 3.72 16.95 3.56C16.8 3.16 16.81 2.79 16.5 2.46C15.08 .92 10.73 .43 8.78 .93C8.09 1.11 7.63 1.5 7.02 1.82C6.63 2.02 6.23 2.12 5.9 2.42C5.5 2.78 5.2 3.26 4.84 3.67C4.04 4.56 2.07 6.32 2.46 7.67C2.74 8.59 3.82 9.09 4.53 9.61zM10.45 1.69C10.19 2.03 9.9 2.3 9.74 2.7C9.17 4.14 10.12 5.69 10.32 7.12C10.44 7.94 10.36 8.78 10.2 9.59C10.05 10.39 9.79 11.48 9.08 11.98C8.4 12.46 7.47 12.13 6.97 11.55C6.72 11.27 6.57 10.92 6.32 10.64C5.38 9.64 4.17 9.63 3.82 7.9C3.75 7.52 3.73 7.11 3.86 6.75C4.34 7.95 4.32 8.37 5.48 9.19C5.84 9.44 6.23 9.67 6.53 10C6.87 10.37 7.05 10.86 7.47 11.15C8.89 12.14 9.59 9.94 9.76 8.93C10.18 6.59 8.81 5.44 8.83 3.64C8.84 2.79 9.52 1.75 10.45 1.69zM15.39 2.89C13.65 2.72 13.52 3.55 12.12 3.86C12.52 3.02 14.79 1.61 15.39 2.89zM22.54 5.66C21.82 5.78 21.03 5.53 21.22 6.61C20.96 6.61 20.75 6.5 20.61 6.28C19.87 5.11 22.16 5.11 22.54 5.66zM14.25 3.61C14.46 4.08 14.61 4.3 15.11 3.97C15.19 4.08 15.28 4.18 15.36 4.29C14.77 4.61 13.89 4.44 13.51 3.88C13.74 3.75 13.99 3.66 14.25 3.61z';
+
+/** The name in its own letters, as in assets/Logos/indexing-dog-name.svg. The openings lean like the eye of the dog, and the last letter is its tail. */
+const NAME = {
+  view: '0 -8 168.5 29.5',
+  parts: [
+    'M0 1.5L4.1 0V14H0Z',
+    'M3.33-6.72A2.15 2.6 27 1 0 .97-2.08A2.15 2.6 27 1 0 3.33-6.72Z',
+    'M6.5 1.5L10.6 0V14H6.5Z',
+    'M10 4.4C11.2 1.2 13.2-.3 15.6-.3C19.1-.3 20.8 2 20.8 5.6V14H16.7V6.2C16.7 4.4 16 3.5 14.6 3.5C12.5 3.5 10.6 5.2 10.6 7.8Z',
+    'M30.5-.35A7.4 7.35 0 1 1 30.5 14.35A7.4 7.35 0 1 1 30.5-.35ZM32.53 2.91A3.15 4.7 27 1 0 28.27 11.29A3.15 4.7 27 1 0 32.53 2.91Z',
+    'M34.1-5.7L38.2-7.2V14H34.1Z',
+    'M47.9-.35C52.5-.35 55.3 2.5 55.3 6.6C55.3 7.2 55.25 7.7 55.15 8.2L44.8 9.5C45.4 10.9 46.9 11.4 48.8 11.4C50.9 11.4 52.7 10.8 54.2 9.9L54.8 12.7C53 13.8 50.7 14.35 48.3 14.35C43.3 14.35 40.4 11.3 40.4 7.1C40.4 2.8 43.5-.35 47.9-.35ZM44.4 7L51.3 6C51.3 3.9 50.1 2.6 48.1 2.6C45.9 2.6 44.4 4.3 44.4 7Z',
+    'M56.3 0H61.3L63.7 3.9L66.2 0H70.8L66.1 6.8L71.1 14H66.1L63.5 9.8L60.8 14H56.1L61.1 6.9Z',
+    'M73 1.5L77.1 0V14H73Z',
+    'M76.33-6.72A2.15 2.6 27 1 0 73.97-2.08A2.15 2.6 27 1 0 76.33-6.72Z',
+    'M79.5 1.5L83.6 0V14H79.5Z',
+    'M83 4.4C84.2 1.2 86.2-.3 88.6-.3C92.1-.3 93.8 2 93.8 5.6V14H89.7V6.2C89.7 4.4 89 3.5 87.6 3.5C85.5 3.5 83.6 5.2 83.6 7.8Z',
+    'M103.5-.35A7.4 7.35 0 1 1 103.5 14.35A7.4 7.35 0 1 1 103.5-.35ZM105.53 2.71A3.15 4.7 27 1 0 101.27 11.09A3.15 4.7 27 1 0 105.53 2.71Z',
+    'M107.1 1.5L111.2 0V13.4C111.2 18 108.5 20.3 103.5 20.3C101.1 20.3 98.9 19.8 97.1 18.9L98.1 15.9C99.5 16.6 101.3 17 103.1 17C105.9 17 107.1 15.9 107.1 13.4Z',
+    'M126.4-.35A7.4 7.35 0 1 1 126.4 14.35A7.4 7.35 0 1 1 126.4-.35ZM128.43 2.91A3.15 4.7 27 1 0 124.17 11.29A3.15 4.7 27 1 0 128.43 2.91Z',
+    'M130-5.7L134.1-7.2V14H130Z',
+    'M144-.35A7.7 7.35 0 1 1 144 14.35A7.7 7.35 0 1 1 144-.35ZM146.16 2.77A3.25 4.75 27 1 0 141.84 11.23A3.25 4.75 27 1 0 146.16 2.77Z',
+    'M160.5-.35A7.4 7.35 0 1 1 160.5 14.35A7.4 7.35 0 1 1 160.5-.35ZM162.53 2.71A3.15 4.7 27 1 0 158.27 11.09A3.15 4.7 27 1 0 162.53 2.71Z',
+    'M164.1 1.5L168.2 0V13.2C168.2 18.6 163.7 21 156.9 21C149.1 21 141.5 19.2 134.6 15.9C143.1 17.9 150.5 18.2 157.1 17.7C161.9 17.3 164.1 16.2 164.1 12.8Z',
+  ],
+};
 
 /*
  * The scene: what lies behind the glass, as a list that can be painted into a canvas.
@@ -341,6 +367,9 @@ uniform vec4 uMore[${MOST}]; // blur, magnification, thickness (0 to 1), strengt
 uniform vec4 uRim, uEdge, uShade, uBehind;
 uniform float uMerge, uIor, uSplit, uVeil; // the last: how much the page is blurred already
 uniform vec2 uLight;
+uniform vec4 uFrom;          // what a drop comes out of: middle, half of width and height
+uniform vec4 uNeck;          // its radius, how far the two reach out for each other, where, and how wide
+uniform float uSide;         // on which side: 1 below, -1 above
 out vec4 color;
 
 float box(vec2 p, vec4 b, float r) {
@@ -357,6 +386,14 @@ float field(vec2 p) {
   }
   return d;
 }
+/* The same with the neck to what the drop comes out of. That is only strong around one place, so the neck is a thread. */
+float whole(vec2 p, float d, float from) {
+  float far = (p.x - uNeck.z) / uNeck.w, k = uNeck.y * exp(-far * far) * smoothstep(-.3, .8, uSide * (p.y - uFrom.y) / uFrom.w);
+  if (k < .01) return d;
+  float h = max(k - abs(d - from), 0.) / k;
+  return min(d, from) - h * h * k * .25;
+}
+float edgeAt(vec2 p) { return uNeck.w > 0. ? whole(p, field(p), box(p, uFrom, uNeck.x)) : field(p); }
 vec3 behind(vec2 p, float blur) {
   float lod = max(log2(max(blur * uRatio, 1.)) - .8, 0.);
   vec3 sum = vec3(0.);
@@ -371,26 +408,34 @@ float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uHigh - gl_FragCoord.y) / uRatio;
   float d = field(p);
+  // The thing itself is drawn by the page. Only what stands out of it is drawn here: the neck and the drop.
+  float apart = 1.;
+  if (uNeck.w > 0.) {
+    float from = box(p, uFrom, uNeck.x), one = whole(p, d, from);
+    apart = smoothstep(.2, 2.6, from - one);
+    d = one;
+  }
 
   // Where shapes meet, each gives as much as it is near.
   vec4 form = vec4(0.), body = vec4(0.), more = vec4(0.);
   vec2 middle = vec2(0.);
-  float whole = 0.;
+  float sum = 0.;
   for (int i = 0; i < uCount; i++) {
     float w = exp(-clamp(box(p, uBox[i], uForm[i].x), -20., 60.) / 4.);
-    form += uForm[i] * w; body += uBody[i] * w; more += uMore[i] * w; middle += uBox[i].xy * w; whole += w;
+    form += uForm[i] * w; body += uBody[i] * w; more += uMore[i] * w; middle += uBox[i].xy * w; sum += w;
   }
-  form /= whole; body /= whole; more /= whole; middle /= whole;
+  form /= sum; body /= sum; more /= sum; middle /= sum;
   float there = form.w, thick = more.z;
 
   float soft = mix(5., 17., thick);
   float below = field(p - vec2(0., mix(3., 13., thick)));
   float shade = uShade.a * more.w * there / (1. + exp(below / (soft * .5)));
-  float inside = clamp(.5 - d * uRatio, 0., 1.);
+  shade *= uNeck.w > 0. ? smoothstep(-2., 3., box(p, uFrom, uNeck.x)) : 1.;
+  float inside = clamp(.5 - d * uRatio, 0., 1.) * apart;
   if (inside <= 0.) { color = vec4(uShade.rgb * shade, shade); return; }
 
   vec2 e = vec2(.75, 0.);
-  vec2 g = vec2(field(p + e.xy) - field(p - e.xy), field(p + e.yx) - field(p - e.yx));
+  vec2 g = vec2(edgeAt(p + e.xy) - edgeAt(p - e.xy), edgeAt(p + e.yx) - edgeAt(p - e.yx));
   // In the neck between two shapes the distance hardly changes. A line drawn by distance would fill it.
   float steep = clamp(length(g) / 1.5, 0., 1.);
   g /= max(length(g), .0001);
@@ -434,7 +479,7 @@ void main() {
   color = vec4(c * all + uShade.rgb * shade * (1. - all), all + shade * (1. - all));
 }`;
 
-const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight'];
+const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight', 'uFrom', 'uNeck', 'uSide'];
 
 /** One context for the whole page. Every layer keeps a copy of its picture, so the context can go when all is still. */
 class Renderer {
@@ -482,8 +527,8 @@ class Renderer {
     gl.uniform1f(at.uRatio, ratio);
     gl.uniform1f(at.uHigh, high);
     gl.uniform1i(at.uCount, values.count);
-    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind']) gl.uniform4fv(at[n], values[n]);
-    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil']) gl.uniform1f(at[n], values[n]);
+    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uFrom', 'uNeck']) gl.uniform4fv(at[n], values[n]);
+    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil', 'uSide']) gl.uniform1f(at[n], values[n]);
     gl.uniform2fv(at.uLight, values.uLight);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -538,9 +583,12 @@ function hues(text) {
 
 /** A value on a spring. `give` is how far it swings: 1 stops without swinging. */
 class Spring {
-  constructor(value, stiff = 320, give = .72) { this.value = this.target = value; this.speed = 0; this.stiff = stiff; this.damp = 2 * Math.sqrt(stiff) * give; }
+  constructor(value, stiff = 320, give = .72) { this.value = this.target = value; this.speed = 0; this.tune(stiff, give); }
+  /** `later` is how long it waits before it follows, in seconds. */
+  tune(stiff, give, later = 0) { this.stiff = stiff; this.damp = 2 * Math.sqrt(stiff) * give; this.later = later; return this; }
   step(dt) {
     if (this.value === this.target && !this.speed) return false;
+    if (this.later > 0) { this.later -= dt; return true; }
     if (calm.matches) { this.value = this.target; this.speed = 0; return true; }
     for (let left = dt; left > 0; left -= 1 / 240) {
       const by = Math.min(left, 1 / 240);
@@ -563,12 +611,23 @@ class Pane {
     this.swell = new Spring(0, 420, .5);
     this.there = new Spring(this.lens || this.wakes ? 0 : 1, 230, .85);
     this.x = this.y = 0;
+    /** Its four edges and its radius, while it is on the way from or to another place. */
     this.path = null;
+    /** What it comes out of as a drop: { box, radius, x }. `neck` is how far the two reach out for each other. */
+    this.from = null;
+    this.neck = new Spring(0, 150, 1);
     this.level = null;
     this.busy = .5;
   }
 
-  springs() { return [this.touch, this.reach, this.swell, this.there, ...(this.path ?? [])]; }
+  /** It is where it belongs. */
+  settle() {
+    this.path = this.from = null;
+    this.neck.value = this.neck.target = this.neck.speed = 0;
+    if (this.inner) this.inner.style.clipPath = '';
+  }
+
+  springs() { return [this.touch, this.reach, this.swell, this.there, this.neck, ...(this.path ?? [])]; }
 
   /** Where it is: as the browser says, or on the way from somewhere else. */
   place() {
@@ -576,9 +635,12 @@ class Pane {
     const style = getComputedStyle(this.el);
     let box = [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, px(style.borderTopLeftRadius)];
     if (this.path) {
-      const goal = this.leaving ?? box;
+      const goal = this.leaving ?? [at.left, at.right, at.top, at.bottom, box[4]];
       this.path.forEach((s, i) => { s.target = goal[i]; });
-      box = this.path.map(s => s.value);
+      const [left, right, top, bottom, radius] = this.path.map(s => s.value);
+      box = [(left + right) / 2, (top + bottom) / 2, Math.max(1, (right - left) / 2), Math.max(1, (bottom - top) / 2), radius];
+      // What stands on the glass is only seen as far as the glass has come.
+      if (this.inner) this.inner.style.clipPath = `inset(${[top - at.top, at.right - right, at.bottom - bottom, left - at.left].map(v => `${v.toFixed(1)}px`).join(' ')} round ${Math.max(0, Math.min(radius, box[2], box[3])).toFixed(1)}px)`;
     }
     const more = this.swell.value * Math.min(5, Math.min(box[2], box[3]) * .14) + (this.wakes ? this.there.value * 1.5 : 0);
     box[2] = Math.max(1, box[2] + more);
@@ -613,6 +675,7 @@ const glass = (() => {
   const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   probe.canvas.width = 16; probe.canvas.height = 8;
   const light = new Spring(0, 60, 1);
+  const NONE = [0, 0, 0, 0];
   let renderer = null;
   let refused = false;
   let on = false;
@@ -661,7 +724,7 @@ const glass = (() => {
       if (p.lens) p.there.target = 'held' in p.el.dataset ? 1 : 0;
       if (p.wakes) p.there.target = awake(p.el) ? 1 : 0;
       for (const s of p.springs()) moves = s.step(dt) || moves;
-      if (p.path && !p.path.some(s => s.value !== s.target || s.speed) && p.path[2].target) { p.path = p.leaving ? p.path : null; p.arrived?.(); p.arrived = null; }
+      if (p.path && !p.leaving && p.path[0].target !== p.path[1].target && p.path.every(s => s.value === s.target && !s.speed)) p.settle();
     }
     const visible = layer.panes.filter(p => p.there.value > .001 && p.el.getClientRects().length);
     if (!visible.length) { if (layer.last) { layer.canvas.style.display = 'none'; layer.last = ''; } return moves; }
@@ -670,6 +733,8 @@ const glass = (() => {
     const room = large ? 72 : 26;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const { box: [x, y, w, h] } of parts) { x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+    const drop = visible.find(p => p.from)?.from;
+    if (drop) { const [x, y, w, h] = drop.box; x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
     if (!(x1 > x0 && y1 > y0) || y1 < -80 || y0 > innerHeight + 80) return moves;
     // On whole pixels, or the copy is blurred.
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -711,10 +776,13 @@ const glass = (() => {
     all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + most(parts.map(({ p }) => p.swell.value)) * 14 : 0;
     all.uIor = dense.matches ? 1.02 : token(root, '--glass-ior', 1.5);
     all.uSplit = dense.matches ? 0 : token(root, '--glass-dispersion', .05);
+    all.uFrom = drop ? [drop.box[0] - x0, drop.box[1] - y0, drop.box[2], drop.box[3]] : NONE;
+    all.uNeck = drop ? [drop.radius, Math.max(0, visible.find(p => p.from).neck.value), drop.x - x0, drop.wide] : NONE;
+    all.uSide = drop?.above ? -1 : 1;
     const turn = (token(root, '--glass-light', -115) + light.value) * Math.PI / 180;
     all.uLight = [Math.cos(turn), Math.sin(turn)];
 
-    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight].join('|');
+    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight, all.uFrom, all.uNeck].join('|');
     if (!fresh && key === layer.last) return moves;
     if (!renderer) renderer = new Renderer();
     if (fresh) {
@@ -879,8 +947,21 @@ const glass = (() => {
   stark.addEventListener('change', () => (stark.matches ? stop() : begin()));
   for (const wish of [dense, calm]) wish.addEventListener('change', () => { for (const l of layers.values()) l.last = ''; changed(); });
 
-  const middle = at => [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2];
-  const path = (from, radius) => [...middle(from), radius].map(v => new Spring(v, 300, .78));
+  /** How a spring that goes so far has to be, to swing past its end by a tenth of the way, and by 12 pixels at most. */
+  const swing = far => { const by = Math.log(Math.min(.12, 12 / Math.max(far, 1))); return -by / Math.hypot(Math.PI, by); };
+  const edges = (at, radius) => [at.left, at.right, at.top, at.bottom, radius];
+  /** The drop in the edge of what it comes out of, where it was pressed. */
+  function bead(from, { x = from.left + from.width / 2, above = false }, small = 1) {
+    const r = Math.min(from.height / 2, from.width / 2, 17) * small;
+    const middle = Math.max(from.left + r, Math.min(x, from.right - r));
+    const near = above ? from.top + r / small : from.bottom - r / small;
+    return [middle - r, middle + r, near - r, near + r, r];
+  }
+  const source = (from, radius, drop) => {
+    const [left, right] = bead(from, drop);
+    return { box: [from.left + from.width / 2, from.top + from.height / 2, from.width / 2, from.height / 2], radius: Math.min(radius, from.height / 2), above: drop.above, x: (left + right) / 2, wide: Math.max(26, (right - left) * .9) };
+  };
+  const NECK = 46;
 
   return {
     start: begin,
@@ -889,26 +970,62 @@ const glass = (() => {
     /** After a change that the page cannot see by itself, such as a drawing in a canvas. */
     refresh: () => changed(),
     get running() { return on; },
-    /** Lets a pane grow out of a place: a menu out of its button. */
-    grow(el, from, radius = from.height / 2) {
+    /**
+     * Lets a pane grow out of a place: a window out of its button. With `drop` it comes like water: a drop swells out
+     * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above }.
+     */
+    grow(el, from, { radius = from.height / 2, drop } = {}) {
       const p = pane(el);
       p.leaving = null;
       if (calm.matches || !on) return;
-      p.path = path(from, radius);
-      p.there.value = .5;
-      p.there.target = 1;
+      p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
       sought = true;
+      if (drop) {
+        const at = el.getBoundingClientRect();
+        const [wide, high] = [swing(at.width / 2), swing(at.height)];
+        const near = [480, .62, .1], far = [250, high];
+        p.from = source(from, radius, drop);
+        p.path = bead(from, drop).map(v => new Spring(v));
+        p.path[0].tune(280, wide, .025); p.path[1].tune(280, wide, .025);
+        p.path[2].tune(...(drop.above ? far : near)); p.path[3].tune(...(drop.above ? near : far));
+        // It is round as long as it is small.
+        p.path[4].tune(210, 1, .08).value = 90;
+        p.neck.value = NECK; p.neck.speed = 0; p.neck.tune(130, 1, .12).target = 0;
+        p.there.value = p.there.target = 1;
+      } else {
+        p.path = edges(from, radius).map(v => new Spring(v, 300, .78));
+        p.there.value = .5;
+        p.there.target = 1;
+      }
+      p.place();
       wake(60);
     },
-    /** The way back. The promise is kept when it is there. */
-    shrink(el, to, radius = to.height / 2) {
+    /** The way back. As a drop it reaches out, runs together and sinks in. The promise is kept when it is there. */
+    shrink(el, to, { radius = to.height / 2, drop } = {}) {
       const p = pane(el);
       if (calm.matches || !on || !p.el.isConnected) return Promise.resolve();
-      p.path ??= path(el.getBoundingClientRect(), px(getComputedStyle(el).borderTopLeftRadius));
-      p.leaving = [...middle(to), radius];
-      p.there.target = 0;
+      p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
+      p.path ??= edges(el.getBoundingClientRect(), px(getComputedStyle(el).borderTopLeftRadius)).map(v => new Spring(v, 300, .78));
+      if (drop) {
+        p.from = source(to, radius, drop);
+        p.leaving = bead(to, drop, .55);
+        const near = [620, 1], far = [400, 1, .03];
+        p.path[0].tune(430, 1); p.path[1].tune(430, 1);
+        p.path[2].tune(...(drop.above ? far : near)); p.path[3].tune(...(drop.above ? near : far));
+        p.path[4].tune(500, 1);
+        p.neck.tune(900, 1).target = NECK;
+      } else {
+        p.leaving = edges(to, radius);
+        p.there.target = 0;
+      }
       wake(60);
-      return new Promise(done => { setTimeout(done, 170); });
+      return new Promise(done => { setTimeout(done, drop ? 290 : 170); });
+    },
+    /** What a drop leaves or falls into trembles. Above 0 it becomes larger first. */
+    ripple(el, by) {
+      if (calm.matches || !on) return;
+      for (const one of el.matches('[data-glass]') ? [el] : el.querySelectorAll('[data-glass]')) if (panes.has(one)) panes.get(one).swell.speed += by;
+      wake(60);
     },
     /** Glass does not fade in: the light begins to bend. */
     appear(el) {
@@ -927,6 +1044,73 @@ const glass = (() => {
     },
   };
 })();
+
+/*
+ * What happens to the page behind a window. Nothing is laid over it. Every single thing on it loses its sharpness, one
+ * after another from the place where the window comes from, and gets it back in the same order.
+ */
+const SHARP = `${OUT}, .toasts`;
+const PIECES = 90;
+const paints = own => own.backgroundImage !== 'none' || own.boxShadow !== 'none' || parseFloat(own.borderTopWidth) > 0 && own.borderTopStyle !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(own.backgroundColor);
+
+/** The single things below `roots`: cards, headings, buttons, pictures. What is large is taken apart first. */
+function piecesOf(roots, known = new Map()) {
+  const all = innerWidth * innerHeight, found = [], open = [];
+  const add = el => {
+    if (known.has(el) || el.matches(SHARP) && !(el.open && roots.length === 1)) return;
+    const own = getComputedStyle(el), at = el.getBoundingClientRect();
+    if (own.display === 'none' || own.visibility === 'hidden') return;
+    open.push({ el, own, at, area: at.width * at.height });
+  };
+  const fixed = roots.flatMap(r => [...r.querySelectorAll('*')]).filter(el => !el.matches(SHARP) && getComputedStyle(el).position === 'fixed');
+  roots.forEach(add);
+  while (open.length) {
+    let most = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].area > open[most].area) most = i;
+    const [one] = open.splice(most, 1), { el, own, at, area } = one;
+    const words = [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim());
+    // A filter would tie what is fixed to the window to this element instead.
+    const ties = fixed.some(f => f !== el && el.contains(f));
+    const whole = words || !el.children.length || el instanceof SVGElement || /^(TABLE|SELECT|CANVAS|VIDEO|IFRAME)$/.test(el.tagName) || el.matches('[data-glass], .well');
+    const splits = own.display === 'contents' || ties || !whole && (area > all * (paints(own) ? .5 : .02) || !area) && found.length + open.length + el.children.length <= PIECES;
+    if (splits) [...el.children].forEach(add);
+    else if (area) found.push({ el, at });
+  }
+  return found;
+}
+
+/** Softens everything below `roots`. `from` is a place { x, y }. Gives back a function that lets it all become sharp again. */
+function soften(roots, { x = innerWidth / 2, y = innerHeight / 2 } = {}) {
+  if (matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches) return () => {};
+  const soft = `blur(${getComputedStyle(document.documentElement).getPropertyValue('--glass-blur-veil').trim() || '14px'})`;
+  const known = new Map();
+  const seen = at => at.bottom > 0 && at.top < innerHeight && at.right > 0 && at.left < innerWidth;
+  const take = later => {
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    for (const { el, at } of piecesOf(roots(), known)) {
+      const off = Math.hypot(Math.max(at.left - x, 0, x - at.right), Math.max(at.top - y, 0, y - at.bottom)) / far;
+      const run = el.animate([{ filter: 'blur(0px)' }, { filter: soft }], { duration: 300, delay: off * 190, easing: 'cubic-bezier(.3, .1, .3, 1)', fill: 'both' });
+      if (!later || calm.matches || !seen(at)) run.finish();
+      known.set(el, { run, off });
+    }
+  };
+  take(true);
+  // What comes to the page in the meantime is soft from the start.
+  let turn = 0;
+  const watch = new MutationObserver(() => { turn ||= requestAnimationFrame(() => { turn = 0; for (const el of known.keys()) if (!el.isConnected) known.delete(el); take(false); }); });
+  for (const root of roots()) watch.observe(root, { childList: true, subtree: true });
+  return () => {
+    watch.disconnect();
+    cancelAnimationFrame(turn);
+    for (const [el, { run, off }] of known) {
+      if (calm.matches || !seen(el.getBoundingClientRect())) { run.cancel(); continue; }
+      const now = getComputedStyle(el).filter;
+      run.cancel();
+      el.animate([{ filter: now === 'none' ? soft : now }, { filter: 'blur(0px)' }], { duration: 340, delay: off * 190, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' });
+    }
+    known.clear();
+  };
+}
 
 /*
  * The pieces of the page. Each is a function that gives back an element, with the classes that the web client of
@@ -984,15 +1168,22 @@ function Button(label, { kind, floats = false, small = false, icon = false, name
   return h(`button${kind ? `.${kind}` : ''}${small ? '.small' : ''}${icon ? '.icon' : ''}`, { type: 'button', 'aria-label': name, 'data-glass': floats, ...props }, label);
 }
 
+/** Light or dark. It shows the sun or the moon, whichever is up, and one goes down as the other rises. */
+function ThemeSwitch({ onpick, name = '어두운 화면', ...props } = {}) {
+  const rays = Array.from({ length: 8 }, (_, i) => { const [x, y] = [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]; return `M${(12 + 7.4 * x).toFixed(2)} ${(12 + 7.4 * y).toFixed(2)}L${(12 + 9.7 * x).toFixed(2)} ${(12 + 9.7 * y).toFixed(2)}`; }).join('');
+  return h('button.icon.daylight', { type: 'button', role: 'switch', 'aria-label': name, 'aria-checked': String(theme.now === 'dark'), 'data-glass': true, ...props,
+    onclick: () => { theme.choose(theme.now === 'dark' ? 'light' : 'dark'); onpick?.(theme.now); } },
+  svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('g', { class: 'sun' }, svg('circle', { cx: 12, cy: 12, r: 4.3 }), svg('path', { d: rays })), svg('path', { class: 'moon', d: 'M20 14.3A8.3 8.3 0 1 1 9.7 4A6.7 6.7 0 0 0 20 14.3Z' })));
+}
+
 /** Glass that belongs together. It is drawn at once, and flows into each other when it comes close. */
 const Toolbar = (...buttons) => h('div.row.toolbar', { 'data-glass-group': true, role: 'toolbar' }, buttons);
 
 /** The bar at the top: a pane for the name, one for the menu, one for what belongs to the person. */
 function TopBar({ mark, name, items, current, tools = [], onpick }) {
-  mark ??= Mark();
   const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); onpick(value); }) }, label));
   return h('div.frame', h('div.edge', { 'data-edge': 'top' }), h('header.top',
-    h('a.logo', { href: '#', 'data-glass': true }, mark, h('span', name)),
+    h('a.logo', { href: '#', 'data-glass': true }, name ? [mark, h('span', name)] : Logo()),
     h('nav', { 'data-glass': true, 'aria-label': '메뉴' }, links),
     h('div.row.toolbar', { 'data-glass-group': true }, tools)));
 }
@@ -1043,42 +1234,146 @@ function Tabs(value, options, onchange, { floats = false, name } = {}) {
 // What opens above the page
 
 const opened = [];
-/** A pane beside the element that has opened it. It grows out of it, and goes back into it. */
-function popover(anchor, content, { width = 240, onclose } = {}) {
-  opened.at(-1)?.();
-  const box = h('div.popover', { popover: 'manual', 'data-glass': true, 'data-glass-size': 'lg', style: { width: `${width}px` } }, h('div.inner', content));
-  (anchor.closest('dialog') ?? document.body).append(box);
+/** Where somebody has pressed last. A drop comes from there. */
+const pressed = { x: 0, y: 0, at: -1e9 };
+document.addEventListener('pointerdown', e => Object.assign(pressed, { x: e.clientX, y: e.clientY, at: performance.now() }), true);
+const GAP = 8;
+const MOST_HIGH = 440;
+/** Below the anchor if it fits there, or else on the side with more room. What is longer than the room scrolls. */
+function beside(box, from) {
+  const inner = box.firstElementChild.matches('.inner') ? box.firstElementChild : box.querySelector('.inner');
+  inner.style.maxHeight = '';
+  const tall = Math.min(inner.offsetHeight, MOST_HIGH);
+  const [above, below] = [from.top, innerHeight - from.bottom].map(room => room - GAP * 2);
+  const down = tall <= below || below >= above;
+  inner.style.maxHeight = `${Math.min(MOST_HIGH, Math.max(96, down ? below : above))}px`;
+  box.dataset.side = down ? 'below' : 'above';
+  // It hangs on the edge beside the anchor, so that a list that becomes shorter stays there.
+  Object.assign(box.style, down ? { top: `${from.bottom + GAP}px`, bottom: 'auto' } : { top: 'auto', bottom: `${innerHeight - from.top + GAP}px` },
+    { left: `${Math.max(GAP, Math.min(from.left, innerWidth - box.offsetWidth - GAP))}px` });
+}
+
+/**
+ * A pane beside the element that has opened it: below or above it, where there is room. It comes out of it like a drop
+ * that spreads, and runs back into it. Without `width` it is as wide as its content, and not narrower than the anchor. `back` gets the focus after Escape.
+ */
+function popover(anchor, content, { width, back = anchor, onclose } = {}) {
+  // One is open at a time. Only what the anchor itself stands in stays.
+  for (const { box, close } of [...opened]) if (!box.contains(anchor)) close();
   const from = anchor.getBoundingClientRect();
+  const box = h('div.popover', { popover: 'manual', 'data-glass': true, 'data-glass-size': 'lg', style: width ? { width: `${width}px` } : { 'min-width': `${from.width}px`, 'max-width': 'min(420px, calc(100vw - 16px))' } }, h('div.inner', content));
+  (anchor.closest('.popover, dialog') ?? document.body).append(box);
   box.showPopover();
-  const tall = box.offsetHeight;
-  const down = from.bottom + 8 + tall <= innerHeight || from.top < tall + 8;
-  Object.assign(box.style, {
-    left: `${Math.max(8, Math.min(from.left, innerWidth - width - 8))}px`,
-    top: `${Math.max(8, down ? Math.min(from.bottom + 8, innerHeight - tall - 8) : from.top - tall - 8)}px`,
-  });
-  glass.grow(box, from);
+  beside(box, from);
+  // One after the other, beginning beside the anchor.
+  const rows = [...box.querySelectorAll('.menu > *, .options > *')];
+  if (box.dataset.side === 'above') rows.reverse();
+  rows.forEach((row, i) => { row.classList.add('comes'); row.style.setProperty('--turn', Math.min(i, 12)); });
+  const fresh = performance.now() - pressed.at < 700 && pressed.x >= from.left && pressed.x <= from.right && pressed.y >= from.top && pressed.y <= from.bottom;
+  const drop = { x: fresh ? pressed.x : from.left + from.width / 2, above: box.dataset.side === 'above' };
+  const radius = px(getComputedStyle(anchor.matches('.well') ? anchor.firstElementChild : anchor).borderTopLeftRadius);
+  const flows = glass.running && !calm.matches;
+  if (flows) { glass.grow(box, from, { radius, drop }); glass.ripple(anchor, -26); }
+  // Without WebGL a style does it.
+  else { box.style.setProperty('--at', `${drop.x - box.getBoundingClientRect().left}px`); box.classList.add('spreads'); }
   requestAnimationFrame(() => box.classList.add('open'));
   anchor.setAttribute('aria-expanded', 'true');
   const outside = e => { if (!box.contains(e.target) && !anchor.contains(e.target)) close(); };
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
-  document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', key, true);
+  const key = e => { if (e.key === 'Escape' && opened.at(-1)?.box === box) { e.preventDefault(); e.stopPropagation(); close(); } };
+  // The page has moved away below it.
+  const moved = e => { if (!(e.target instanceof Node && box.contains(e.target))) close(); };
+  const heard = [[document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
+  for (const [target, name, work] of heard) target.addEventListener(name, work, true);
   let done = false;
   async function close() {
     if (done) return;
     done = true;
-    opened.splice(opened.indexOf(close), 1);
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('keydown', key, true);
-    anchor.setAttribute('aria-expanded', 'false');
+    opened.splice(opened.findIndex(o => o.close === close), 1);
+    for (const [target, name, work] of heard) target.removeEventListener(name, work, true);
+    anchor.removeAttribute('aria-expanded');
+    if (box.contains(document.activeElement)) back.focus({ preventScroll: true });
+    const to = anchor.isConnected ? anchor.getBoundingClientRect() : from;
     box.classList.remove('open');
-    await glass.shrink(box, anchor.getBoundingClientRect());
-    box.remove();
     onclose?.();
+    if (flows) {
+      await glass.shrink(box, to, { radius, drop });
+      if (anchor.isConnected) glass.ripple(anchor, 44);
+    } else if (!calm.matches) await new Promise(ready => { setTimeout(ready, 160); });
+    box.remove();
   }
-  opened.push(close);
+  opened.push({ box, close });
   return close;
 }
+
+/** The options of a <select> as rows, for its list. */
+function optionsOf(select) {
+  const list = h('div.menu.choices', { role: 'listbox', 'aria-label': select.getAttribute('aria-label') ?? select.labels?.[0]?.firstElementChild?.textContent });
+  for (const option of select.options) {
+    if (option.hidden) continue;
+    const group = option.parentElement.localName === 'optgroup' ? option.parentElement : null;
+    if (group && group.firstElementChild === option) list.append(h('div.group', group.label));
+    const row = h('button', { type: 'button', role: 'option', tabIndex: -1, 'aria-selected': String(option.selected), disabled: option.disabled || group?.disabled }, h('span', option.text), option.selected && h('span.tick', { 'aria-hidden': 'true' }, '✓'));
+    row.at = option.index;
+    list.append(row);
+  }
+  return list;
+}
+/**
+ * The list of a <select>, as glass. The element stays what it is: its value, its events, its name, the form it belongs to.
+ * Only the list that the browser would draw is replaced.
+ */
+function unfold(select) {
+  const anchor = select.closest('.well') ?? select;
+  const stays = 'held' in anchor.dataset;
+  if (unfolded.has(select)) { unfolded.get(select)(); return; }
+  const list = optionsOf(select);
+  const open = [...list.querySelectorAll('[role=option]')].filter(row => !row.disabled);
+  const stand = row => row?.focus();
+  const choose = row => {
+    if (!row || row.disabled || !unfolded.has(select)) return;
+    close();
+    if (row.at === select.selectedIndex) return;
+    select.selectedIndex = row.at;
+    for (const name of ['input', 'change']) select.dispatchEvent(new Event(name, { bubbles: true }));
+  };
+  let word = '';
+  let timer;
+  list.addEventListener('keydown', e => {
+    const now = open.indexOf(document.activeElement);
+    const to = { ArrowDown: now + 1, ArrowUp: now - 1, PageDown: now + 8, PageUp: now - 8, Home: 0, End: open.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); stand(open[Math.max(0, Math.min(to, open.length - 1))]); return; }
+    if (e.key === 'Enter' || (e.key === ' ' && !word)) { e.preventDefault(); choose(document.activeElement); return; }
+    // The next element comes after the field, not after the list.
+    if (e.key === 'Tab') { close(); return; }
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    timer = setTimeout(() => { word = ''; }, 700);
+    word += e.key.toLowerCase();
+    // The same letter again goes to the next one that begins with it.
+    const same = [...word].every(c => c === word[0]);
+    const turned = [...open.slice(now + (same ? 1 : 0)), ...open.slice(0, now + (same ? 1 : 0))];
+    stand(turned.find(row => row.textContent.toLowerCase().startsWith(same ? word[0] : word)));
+  });
+  list.addEventListener('pointermove', e => { const row = e.target.closest('[role=option]'); if (row && row !== document.activeElement && !row.disabled) row.focus({ preventScroll: true }); });
+  // Also for a pointer that was pressed on the field and let go here.
+  list.addEventListener('pointerup', e => { if (!e.button) choose(e.target.closest('[role=option]')); });
+  // Assistive technology presses without a pointer.
+  list.addEventListener('click', e => choose(e.target.closest('[role=option]')));
+  const close = popover(anchor, list, { back: select, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
+  unfolded.set(select, close);
+  // The field stays glass while its list is open, although the focus is in the list.
+  if (anchor !== select) anchor.dataset.held = '';
+  (open.find(row => row.at === select.selectedIndex) ?? open[0])?.focus({ preventScroll: true });
+  document.activeElement.closest('.choices')?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+}
+const unfolded = new Map();
+const folded = e => (e.target instanceof Element && e.target.closest('select:not([multiple], [size], :disabled)')) || null;
+document.addEventListener('mousedown', e => { const select = !e.button && folded(e); if (select) { e.preventDefault(); unfold(select); } });
+document.addEventListener('keydown', e => {
+  const select = !(e.ctrlKey || e.metaKey) && [' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && folded(e);
+  if (select) { e.preventDefault(); unfold(select); }
+});
 
 /** The entries of a menu alone, for a place that has a pane already. */
 const entries = (items, chose) => h('div.menu', { role: 'menu' }, items.map(item => ('group' in item ? h('div.group', item.group)
@@ -1152,6 +1447,7 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     if (done) return;
     done = true;
     node.classList.remove('open');
+    sharpen();
     await (from?.isConnected ? glass.shrink(node, from.getBoundingClientRect()) : glass.vanish(node));
     node.close(); node.remove(); onclose?.(); back?.focus?.();
   };
@@ -1161,8 +1457,12 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     const at = node.getBoundingClientRect();
     if (!keep && e.target === node && (e.clientX < at.left || e.clientX > at.right || e.clientY < at.top || e.clientY > at.bottom)) close();
   });
+  // A window above a window softens that one. The page below it is soft already.
+  const under = [...document.querySelectorAll('dialog[open]')].pop();
+  const start = (from ?? node).getBoundingClientRect();
   document.body.append(node);
   node.showModal();
+  const sharpen = soften(() => (under ? [under] : [...document.body.children]), from ? { x: start.left + start.width / 2, y: start.top + start.height / 2 } : undefined);
   // Somebody who opens a form wants to write, not to close it.
   [...node.querySelectorAll(WRITES)].find(el => !el.disabled && el.offsetParent)?.focus({ preventScroll: true });
   if (from) glass.grow(node, from.getBoundingClientRect()); else glass.appear(node);
@@ -1170,6 +1470,7 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
   return close;
 }
 Dialog.sheet = sheet;
+Dialog.soften = soften;
 /** Asks before something that cannot be undone, or that others notice. */
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });
@@ -1235,7 +1536,8 @@ function Field(label, control, note) {
   const several = !control.matches?.('.well') && control.querySelectorAll?.('button, input, select, textarea').length > 1;
   return several ? h('div.field', { role: 'group', 'aria-label': label }, parts) : h('label.field', parts);
 }
-const Select = (value, options, onchange, props = {}) => Well(h('select', { ...props, onchange: e => onchange?.(options[e.target.selectedIndex][0]) }, options.map(([v, label]) => h('option', { selected: v === value }, label))));
+const Select = (value, options, onchange, props = {}) => Well(h('select', { ...props, onchange: e => onchange?.(options[e.target.selectedIndex][0]) }, options.map(([v, label, only]) => h('option', { selected: v === value, disabled: only }, label))));
+Select.list = optionsOf;
 const Checkbox = (value, label, onchange, props = {}) => h('label.check', h('input', { type: 'checkbox', checked: Boolean(value), onchange: e => onchange?.(e.target.checked), ...props }), label);
 
 /** On or off, at once. The knob is glass as long as it is held. */
@@ -1283,6 +1585,9 @@ function Chip(label, { chosen, onclick, onremove, adds = false } = {}) {
 
 /** The dog. */
 const Mark = () => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: DOG, 'fill-rule': 'evenodd' }));
+/** The dog and its name in its own letters. `alone` leaves the dog out. */
+const Logo = ({ alone = false } = {}) => h('span.wordmark', { role: 'img', 'aria-label': 'indexing dog' }, !alone && Mark(),
+  svg('svg', { class: 'name', viewBox: NAME.view, 'aria-hidden': 'true' }, svg('g', { 'fill-rule': 'evenodd' }, NAME.parts.map(d => svg('path', { d })))));
 
 const Badge = (text, kind) => h(`span.badge${kind ? `.${kind}` : ''}`, text);
 const Notice = (text, { calm: quiet = false, action } = {}) => h(`div.notice${quiet ? '.calm' : ''}`, { role: 'status' }, h('span', text), action && h('a', { href: '#', onclick: e => { e.preventDefault(); action.run?.(); } }, action.label));
@@ -1507,13 +1812,14 @@ const theme = {
   choose(value) {
     const dark = value === 'dark' || (value === 'device' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    for (const el of document.querySelectorAll('.daylight')) el.setAttribute('aria-checked', String(dark));
   },
 };
 
 window.IndexingDog = {
   glass, theme, h, svg, num, percent, popover, hue,
-  Button, Toolbar, TopBar, Tabs, Menu, Picker, Dialog, Confirm, Toast, Tooltip, Switch, Slider, Composer, SelectionBar, SideNav,
-  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Greeting, Card, Tile, Table, Details, Code, Empty,
+  Button, ThemeSwitch, Toolbar, TopBar, Tabs, Menu, Picker, Dialog, Confirm, Toast, Tooltip, Switch, Slider, Composer, SelectionBar, SideNav,
+  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Logo, Greeting, Card, Tile, Table, Details, Code, Empty,
   Chart, Legend, Hero, Ranks, Shares, Funnel, Retention, Calendar, Interval, Meter,
 };
 if (!('glassOff' in document.documentElement.dataset)) {

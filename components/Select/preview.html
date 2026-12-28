@@ -1,0 +1,37 @@
+<!-- @dsCard group="Controls" height=430 subtitle="opens below, or above when there is more room" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Select</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 430px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const spans = [[1, '시간별'], [2, '일별'], [3, '주별'], [4, '월별']];
+  const people = [[1, '모든 사람'], [2, '새로 온 사람'], [3, '돌아온 사람'], [4, '떠난 사람', true]];
+  // A field with its list, as it is while somebody chooses.
+  const shown = (label, value, options, side) => {
+    const field = D.Field(label, D.Select(value, options));
+    field.querySelector('.well').dataset.held = '';
+    const list = h('div.popover.open', { 'data-glass': true, 'data-glass-size': 'lg', 'data-side': side, style: { width: '220px' } }, h('div.inner', D.Select.list(field.querySelector('select'))));
+    return [field, list];
+  };
+  root.classList.add('stage');
+  const [low, below] = shown('간격', 2, spans, 'below');
+  const [high, up] = shown('누구', 1, people, 'above');
+  above(low, { left: '40px', top: '24px', width: '220px' });
+  above(below, { position: 'absolute', left: '40px', top: '92px' });
+  above(up, { position: 'absolute', left: '320px', top: '162px' });
+  above(high, { left: '320px', top: '318px', width: '220px' });
+  above(D.Field('눌러 보기', D.Select(3, spans)), { left: '640px', top: '24px', width: '220px' });
+  above(D.Field('아래에 자리가 없을 때', D.Select(9, Array.from({ length: 24 }, (_, i) => [i, `${i}시`]))), { left: '640px', top: '340px', width: '220px' });
+</script>
+</body>
+</html>

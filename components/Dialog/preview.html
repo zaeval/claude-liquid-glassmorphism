@@ -7,8 +7,7 @@
   .stage { position: relative; height: 360px; overflow: hidden; padding: 20px; }
   .above { position: absolute; z-index: 5; }
   body > div:first-of-type { min-height: 100vh; background: var(--desk); }
-  .veil { position: absolute; inset: 0; background: var(--glass-veil); -webkit-backdrop-filter: blur(var(--glass-blur-veil)); backdrop-filter: blur(var(--glass-blur-veil)); z-index: 4; }
-  .stage > button.above { z-index: 6; --glass-behind: var(--glass-veil); --glass-behind-blur: var(--glass-blur-veil); }
+  .stage > button.above { z-index: 6; --glass-behind-blur: var(--glass-blur-veil); }
 </style></head>
 <body>
 <div class="stage"></div>
@@ -25,7 +24,8 @@
   above(open, { left: '36px', bottom: '32px' });
   const shown = D.Dialog.sheet('대시보드에 넣기', content, () => {});
   shown.setAttribute('open', ''); shown.classList.add('open');
-  root.append(h('div.veil')); above(shown, { position: 'absolute', margin: 0, width: 'min(420px, 100% - 24px)', left: '50%', transform: 'translateX(-50%)', top: '40px' });
+  D.Dialog.soften(() => [root.querySelector('.board')]);
+  above(shown, { position: 'absolute', margin: 0, width: 'min(420px, 100% - 24px)', left: '50%', transform: 'translateX(-50%)', top: '40px' });
 </script>
 </body>
 </html>

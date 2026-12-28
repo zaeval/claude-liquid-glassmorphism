@@ -1,0 +1,19 @@
+<!-- @dsCard group="Content" height=190 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Logo</title>
+<style>
+  .pad { padding: 30px 32px; display: flex; gap: 26px 44px; align-items: center; flex-wrap: wrap; }
+  .field { background: var(--field-sand); border-radius: var(--radius-paper); padding: 20px 26px; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const at = (size, ...args) => { const one = D.Logo(...args); one.style.fontSize = size; return one; };
+  root.append(at('58px'), h('div.field', at('30px')), at('18px'), at('18px', { alone: true }));
+</script>
+</body>
+</html>

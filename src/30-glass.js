@@ -43,9 +43,12 @@ function hues(text) {
 
 /** A value on a spring. `give` is how far it swings: 1 stops without swinging. */
 class Spring {
-  constructor(value, stiff = 320, give = .72) { this.value = this.target = value; this.speed = 0; this.stiff = stiff; this.damp = 2 * Math.sqrt(stiff) * give; }
+  constructor(value, stiff = 320, give = .72) { this.value = this.target = value; this.speed = 0; this.tune(stiff, give); }
+  /** `later` is how long it waits before it follows, in seconds. */
+  tune(stiff, give, later = 0) { this.stiff = stiff; this.damp = 2 * Math.sqrt(stiff) * give; this.later = later; return this; }
   step(dt) {
     if (this.value === this.target && !this.speed) return false;
+    if (this.later > 0) { this.later -= dt; return true; }
     if (calm.matches) { this.value = this.target; this.speed = 0; return true; }
     for (let left = dt; left > 0; left -= 1 / 240) {
       const by = Math.min(left, 1 / 240);
@@ -68,12 +71,23 @@ class Pane {
     this.swell = new Spring(0, 420, .5);
     this.there = new Spring(this.lens || this.wakes ? 0 : 1, 230, .85);
     this.x = this.y = 0;
+    /** Its four edges and its radius, while it is on the way from or to another place. */
     this.path = null;
+    /** What it comes out of as a drop: { box, radius, x }. `neck` is how far the two reach out for each other. */
+    this.from = null;
+    this.neck = new Spring(0, 150, 1);
     this.level = null;
     this.busy = .5;
   }
 
-  springs() { return [this.touch, this.reach, this.swell, this.there, ...(this.path ?? [])]; }
+  /** It is where it belongs. */
+  settle() {
+    this.path = this.from = null;
+    this.neck.value = this.neck.target = this.neck.speed = 0;
+    if (this.inner) this.inner.style.clipPath = '';
+  }
+
+  springs() { return [this.touch, this.reach, this.swell, this.there, this.neck, ...(this.path ?? [])]; }
 
   /** Where it is: as the browser says, or on the way from somewhere else. */
   place() {
@@ -81,9 +95,12 @@ class Pane {
     const style = getComputedStyle(this.el);
     let box = [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, px(style.borderTopLeftRadius)];
     if (this.path) {
-      const goal = this.leaving ?? box;
+      const goal = this.leaving ?? [at.left, at.right, at.top, at.bottom, box[4]];
       this.path.forEach((s, i) => { s.target = goal[i]; });
-      box = this.path.map(s => s.value);
+      const [left, right, top, bottom, radius] = this.path.map(s => s.value);
+      box = [(left + right) / 2, (top + bottom) / 2, Math.max(1, (right - left) / 2), Math.max(1, (bottom - top) / 2), radius];
+      // What stands on the glass is only seen as far as the glass has come.
+      if (this.inner) this.inner.style.clipPath = `inset(${[top - at.top, at.right - right, at.bottom - bottom, left - at.left].map(v => `${v.toFixed(1)}px`).join(' ')} round ${Math.max(0, Math.min(radius, box[2], box[3])).toFixed(1)}px)`;
     }
     const more = this.swell.value * Math.min(5, Math.min(box[2], box[3]) * .14) + (this.wakes ? this.there.value * 1.5 : 0);
     box[2] = Math.max(1, box[2] + more);
@@ -118,6 +135,7 @@ const glass = (() => {
   const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   probe.canvas.width = 16; probe.canvas.height = 8;
   const light = new Spring(0, 60, 1);
+  const NONE = [0, 0, 0, 0];
   let renderer = null;
   let refused = false;
   let on = false;
@@ -166,7 +184,7 @@ const glass = (() => {
       if (p.lens) p.there.target = 'held' in p.el.dataset ? 1 : 0;
       if (p.wakes) p.there.target = awake(p.el) ? 1 : 0;
       for (const s of p.springs()) moves = s.step(dt) || moves;
-      if (p.path && !p.path.some(s => s.value !== s.target || s.speed) && p.path[2].target) { p.path = p.leaving ? p.path : null; p.arrived?.(); p.arrived = null; }
+      if (p.path && !p.leaving && p.path[0].target !== p.path[1].target && p.path.every(s => s.value === s.target && !s.speed)) p.settle();
     }
     const visible = layer.panes.filter(p => p.there.value > .001 && p.el.getClientRects().length);
     if (!visible.length) { if (layer.last) { layer.canvas.style.display = 'none'; layer.last = ''; } return moves; }
@@ -175,6 +193,8 @@ const glass = (() => {
     const room = large ? 72 : 26;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const { box: [x, y, w, h] } of parts) { x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+    const drop = visible.find(p => p.from)?.from;
+    if (drop) { const [x, y, w, h] = drop.box; x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
     if (!(x1 > x0 && y1 > y0) || y1 < -80 || y0 > innerHeight + 80) return moves;
     // On whole pixels, or the copy is blurred.
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -216,10 +236,13 @@ const glass = (() => {
     all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + most(parts.map(({ p }) => p.swell.value)) * 14 : 0;
     all.uIor = dense.matches ? 1.02 : token(root, '--glass-ior', 1.5);
     all.uSplit = dense.matches ? 0 : token(root, '--glass-dispersion', .05);
+    all.uFrom = drop ? [drop.box[0] - x0, drop.box[1] - y0, drop.box[2], drop.box[3]] : NONE;
+    all.uNeck = drop ? [drop.radius, Math.max(0, visible.find(p => p.from).neck.value), drop.x - x0, drop.wide] : NONE;
+    all.uSide = drop?.above ? -1 : 1;
     const turn = (token(root, '--glass-light', -115) + light.value) * Math.PI / 180;
     all.uLight = [Math.cos(turn), Math.sin(turn)];
 
-    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight].join('|');
+    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight, all.uFrom, all.uNeck].join('|');
     if (!fresh && key === layer.last) return moves;
     if (!renderer) renderer = new Renderer();
     if (fresh) {
@@ -384,8 +407,21 @@ const glass = (() => {
   stark.addEventListener('change', () => (stark.matches ? stop() : begin()));
   for (const wish of [dense, calm]) wish.addEventListener('change', () => { for (const l of layers.values()) l.last = ''; changed(); });
 
-  const middle = at => [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2];
-  const path = (from, radius) => [...middle(from), radius].map(v => new Spring(v, 300, .78));
+  /** How a spring that goes so far has to be, to swing past its end by a tenth of the way, and by 12 pixels at most. */
+  const swing = far => { const by = Math.log(Math.min(.12, 12 / Math.max(far, 1))); return -by / Math.hypot(Math.PI, by); };
+  const edges = (at, radius) => [at.left, at.right, at.top, at.bottom, radius];
+  /** The drop in the edge of what it comes out of, where it was pressed. */
+  function bead(from, { x = from.left + from.width / 2, above = false }, small = 1) {
+    const r = Math.min(from.height / 2, from.width / 2, 17) * small;
+    const middle = Math.max(from.left + r, Math.min(x, from.right - r));
+    const near = above ? from.top + r / small : from.bottom - r / small;
+    return [middle - r, middle + r, near - r, near + r, r];
+  }
+  const source = (from, radius, drop) => {
+    const [left, right] = bead(from, drop);
+    return { box: [from.left + from.width / 2, from.top + from.height / 2, from.width / 2, from.height / 2], radius: Math.min(radius, from.height / 2), above: drop.above, x: (left + right) / 2, wide: Math.max(26, (right - left) * .9) };
+  };
+  const NECK = 46;
 
   return {
     start: begin,
@@ -394,26 +430,62 @@ const glass = (() => {
     /** After a change that the page cannot see by itself, such as a drawing in a canvas. */
     refresh: () => changed(),
     get running() { return on; },
-    /** Lets a pane grow out of a place: a menu out of its button. */
-    grow(el, from, radius = from.height / 2) {
+    /**
+     * Lets a pane grow out of a place: a window out of its button. With `drop` it comes like water: a drop swells out
+     * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above }.
+     */
+    grow(el, from, { radius = from.height / 2, drop } = {}) {
       const p = pane(el);
       p.leaving = null;
       if (calm.matches || !on) return;
-      p.path = path(from, radius);
-      p.there.value = .5;
-      p.there.target = 1;
+      p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
       sought = true;
+      if (drop) {
+        const at = el.getBoundingClientRect();
+        const [wide, high] = [swing(at.width / 2), swing(at.height)];
+        const near = [480, .62, .1], far = [250, high];
+        p.from = source(from, radius, drop);
+        p.path = bead(from, drop).map(v => new Spring(v));
+        p.path[0].tune(280, wide, .025); p.path[1].tune(280, wide, .025);
+        p.path[2].tune(...(drop.above ? far : near)); p.path[3].tune(...(drop.above ? near : far));
+        // It is round as long as it is small.
+        p.path[4].tune(210, 1, .08).value = 90;
+        p.neck.value = NECK; p.neck.speed = 0; p.neck.tune(130, 1, .12).target = 0;
+        p.there.value = p.there.target = 1;
+      } else {
+        p.path = edges(from, radius).map(v => new Spring(v, 300, .78));
+        p.there.value = .5;
+        p.there.target = 1;
+      }
+      p.place();
       wake(60);
     },
-    /** The way back. The promise is kept when it is there. */
-    shrink(el, to, radius = to.height / 2) {
+    /** The way back. As a drop it reaches out, runs together and sinks in. The promise is kept when it is there. */
+    shrink(el, to, { radius = to.height / 2, drop } = {}) {
       const p = pane(el);
       if (calm.matches || !on || !p.el.isConnected) return Promise.resolve();
-      p.path ??= path(el.getBoundingClientRect(), px(getComputedStyle(el).borderTopLeftRadius));
-      p.leaving = [...middle(to), radius];
-      p.there.target = 0;
+      p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
+      p.path ??= edges(el.getBoundingClientRect(), px(getComputedStyle(el).borderTopLeftRadius)).map(v => new Spring(v, 300, .78));
+      if (drop) {
+        p.from = source(to, radius, drop);
+        p.leaving = bead(to, drop, .55);
+        const near = [620, 1], far = [400, 1, .03];
+        p.path[0].tune(430, 1); p.path[1].tune(430, 1);
+        p.path[2].tune(...(drop.above ? far : near)); p.path[3].tune(...(drop.above ? near : far));
+        p.path[4].tune(500, 1);
+        p.neck.tune(900, 1).target = NECK;
+      } else {
+        p.leaving = edges(to, radius);
+        p.there.target = 0;
+      }
       wake(60);
-      return new Promise(done => { setTimeout(done, 170); });
+      return new Promise(done => { setTimeout(done, drop ? 290 : 170); });
+    },
+    /** What a drop leaves or falls into trembles. Above 0 it becomes larger first. */
+    ripple(el, by) {
+      if (calm.matches || !on) return;
+      for (const one of el.matches('[data-glass]') ? [el] : el.querySelectorAll('[data-glass]')) if (panes.has(one)) panes.get(one).swell.speed += by;
+      wake(60);
     },
     /** Glass does not fade in: the light begins to bend. */
     appear(el) {

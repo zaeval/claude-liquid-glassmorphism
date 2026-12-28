@@ -67,7 +67,6 @@
   --glass-clear: rgba(255, 246, 232, 0.06);
   --glass-dim: rgba(18, 12, 6, 0.55);
   --glass-solid: rgba(255, 251, 243, 0.95);
-  --glass-veil: rgba(243, 238, 227, 0.3);
   --glass-ink: var(--ink);
   --glass-muted: #40382e;
   --glass-fill: rgba(92, 62, 24, 0.11);
@@ -114,7 +113,6 @@
   --glass-clear: rgba(255, 246, 232, 0.06);
   --glass-dim: rgba(18, 12, 6, 0.55);
   --glass-solid: rgba(33, 28, 23, 0.95);
-  --glass-veil: rgba(27, 24, 21, 0.36);
   --glass-ink: var(--ink);
   --glass-muted: #d3c9ba;
   --glass-fill: rgba(255, 238, 214, 0.14);

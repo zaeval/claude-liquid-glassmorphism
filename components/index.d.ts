@@ -4,7 +4,8 @@
 type Content = Node | string | number | false | null | undefined | Content[];
 type Props = Record<string, unknown>;
 type Tone = 'sand' | 'clay' | 'sage' | 'sky';
-type Choice<T> = [value: T, label: string];
+/** The third part is for a Select only: it can be seen, but not chosen. */
+type Choice<T> = [value: T, label: string, only?: boolean];
 
 interface ButtonProps extends Props { kind?: 'primary' | 'danger' | 'quiet'; /** Glass, for a button above the page. */ floats?: boolean; small?: boolean; icon?: boolean; /** What a screen reader says. Needed with `icon`. */ name?: string; onclick?: (e: MouseEvent) => void }
 interface MenuItem { label: string; run?: () => void; danger?: boolean; chosen?: boolean }
@@ -23,7 +24,10 @@ interface IndexingDog {
   // Actions and navigation
   Button(label: Content, props?: ButtonProps): HTMLButtonElement;
   Toolbar(...buttons: HTMLElement[]): HTMLElement;
-  TopBar(props: { mark?: Node; name: string; items: Choice<string>[]; current?: string; tools?: HTMLElement[]; onpick?: (value: string) => void }): HTMLElement;
+  /** Changes the theme of the page itself. `onpick` hears which one it is now, to remember it. */
+  ThemeSwitch(props?: { onpick?: (now: 'light' | 'dark') => void; name?: string }): HTMLButtonElement;
+  /** Without a name it shows the logo of indexing dog. */
+  TopBar(props: { mark?: Node; name?: string; items: Choice<string>[]; current?: string; tools?: HTMLElement[]; onpick?: (value: string) => void }): HTMLElement;
   Tabs<T>(value: T, options: Choice<T>[], onchange?: (value: T) => void, props?: { floats?: boolean; name?: string }): HTMLElement;
   SideNav(groups: { name: string; items: Choice<string>[] }[], current: string, props?: { name?: string }): HTMLElement;
   SelectionBar(text: Content, ...buttons: HTMLElement[]): HTMLElement;
@@ -42,7 +46,7 @@ interface IndexingDog {
   Input(props?: Props & { clear?: boolean; pieces?: HTMLElement[] }): HTMLElement;
   /** The field around any other control, with the buttons that belong to it. */
   Well(control: Element, ...pieces: Content[]): HTMLElement;
-  Select<T>(value: T, options: Choice<T>[], onchange?: (value: T) => void, props?: Props): HTMLElement;
+  Select: { <T>(value: T, options: Choice<T>[], onchange?: (value: T) => void, props?: Props): HTMLElement; list(select: HTMLSelectElement): HTMLElement };
   Composer(props: { hint: string; action?: string; tools?: HTMLElement[]; onsend?: (text: string) => void }): HTMLElement;
   Checkbox(value: boolean, label: string, onchange?: (value: boolean) => void, props?: Props): HTMLElement;
   Switch(value: boolean, label: string, onchange?: (value: boolean) => void, props?: Props): HTMLElement;
@@ -50,6 +54,7 @@ interface IndexingDog {
 
   // Paper
   Mark(): SVGElement;
+  Logo(props?: { alone?: boolean }): HTMLElement;
   Greeting(title: string, text?: Content, props?: { tone?: Tone; tools?: HTMLElement[]; art?: Node | null }): HTMLElement;
   Card: { (title: string, ...content: Content[]): HTMLElement; on(tone: Tone, title: string, ...content: Content[]): HTMLElement };
   Tile(title: string, about: string, body: Node, props?: { wide?: number; high?: number; more?: string; onmore?: (button: HTMLElement) => void }): HTMLElement;

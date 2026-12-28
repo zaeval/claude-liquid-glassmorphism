@@ -22,6 +22,9 @@ uniform vec4 uMore[${MOST}]; // blur, magnification, thickness (0 to 1), strengt
 uniform vec4 uRim, uEdge, uShade, uBehind;
 uniform float uMerge, uIor, uSplit, uVeil; // the last: how much the page is blurred already
 uniform vec2 uLight;
+uniform vec4 uFrom;          // what a drop comes out of: middle, half of width and height
+uniform vec4 uNeck;          // its radius, how far the two reach out for each other, where, and how wide
+uniform float uSide;         // on which side: 1 below, -1 above
 out vec4 color;
 
 float box(vec2 p, vec4 b, float r) {
@@ -38,6 +41,14 @@ float field(vec2 p) {
   }
   return d;
 }
+/* The same with the neck to what the drop comes out of. That is only strong around one place, so the neck is a thread. */
+float whole(vec2 p, float d, float from) {
+  float far = (p.x - uNeck.z) / uNeck.w, k = uNeck.y * exp(-far * far) * smoothstep(-.3, .8, uSide * (p.y - uFrom.y) / uFrom.w);
+  if (k < .01) return d;
+  float h = max(k - abs(d - from), 0.) / k;
+  return min(d, from) - h * h * k * .25;
+}
+float edgeAt(vec2 p) { return uNeck.w > 0. ? whole(p, field(p), box(p, uFrom, uNeck.x)) : field(p); }
 vec3 behind(vec2 p, float blur) {
   float lod = max(log2(max(blur * uRatio, 1.)) - .8, 0.);
   vec3 sum = vec3(0.);
@@ -52,26 +63,34 @@ float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uHigh - gl_FragCoord.y) / uRatio;
   float d = field(p);
+  // The thing itself is drawn by the page. Only what stands out of it is drawn here: the neck and the drop.
+  float apart = 1.;
+  if (uNeck.w > 0.) {
+    float from = box(p, uFrom, uNeck.x), one = whole(p, d, from);
+    apart = smoothstep(.2, 2.6, from - one);
+    d = one;
+  }
 
   // Where shapes meet, each gives as much as it is near.
   vec4 form = vec4(0.), body = vec4(0.), more = vec4(0.);
   vec2 middle = vec2(0.);
-  float whole = 0.;
+  float sum = 0.;
   for (int i = 0; i < uCount; i++) {
     float w = exp(-clamp(box(p, uBox[i], uForm[i].x), -20., 60.) / 4.);
-    form += uForm[i] * w; body += uBody[i] * w; more += uMore[i] * w; middle += uBox[i].xy * w; whole += w;
+    form += uForm[i] * w; body += uBody[i] * w; more += uMore[i] * w; middle += uBox[i].xy * w; sum += w;
   }
-  form /= whole; body /= whole; more /= whole; middle /= whole;
+  form /= sum; body /= sum; more /= sum; middle /= sum;
   float there = form.w, thick = more.z;
 
   float soft = mix(5., 17., thick);
   float below = field(p - vec2(0., mix(3., 13., thick)));
   float shade = uShade.a * more.w * there / (1. + exp(below / (soft * .5)));
-  float inside = clamp(.5 - d * uRatio, 0., 1.);
+  shade *= uNeck.w > 0. ? smoothstep(-2., 3., box(p, uFrom, uNeck.x)) : 1.;
+  float inside = clamp(.5 - d * uRatio, 0., 1.) * apart;
   if (inside <= 0.) { color = vec4(uShade.rgb * shade, shade); return; }
 
   vec2 e = vec2(.75, 0.);
-  vec2 g = vec2(field(p + e.xy) - field(p - e.xy), field(p + e.yx) - field(p - e.yx));
+  vec2 g = vec2(edgeAt(p + e.xy) - edgeAt(p - e.xy), edgeAt(p + e.yx) - edgeAt(p - e.yx));
   // In the neck between two shapes the distance hardly changes. A line drawn by distance would fill it.
   float steep = clamp(length(g) / 1.5, 0., 1.);
   g /= max(length(g), .0001);
@@ -115,7 +134,7 @@ void main() {
   color = vec4(c * all + uShade.rgb * shade * (1. - all), all + shade * (1. - all));
 }`;
 
-const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight'];
+const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight', 'uFrom', 'uNeck', 'uSide'];
 
 /** One context for the whole page. Every layer keeps a copy of its picture, so the context can go when all is still. */
 class Renderer {
@@ -163,8 +182,8 @@ class Renderer {
     gl.uniform1f(at.uRatio, ratio);
     gl.uniform1f(at.uHigh, high);
     gl.uniform1i(at.uCount, values.count);
-    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind']) gl.uniform4fv(at[n], values[n]);
-    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil']) gl.uniform1f(at[n], values[n]);
+    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uFrom', 'uNeck']) gl.uniform4fv(at[n], values[n]);
+    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil', 'uSide']) gl.uniform1f(at[n], values[n]);
     gl.uniform2fv(at.uLight, values.uLight);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

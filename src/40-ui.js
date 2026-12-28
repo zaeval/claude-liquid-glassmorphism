@@ -54,15 +54,22 @@ function Button(label, { kind, floats = false, small = false, icon = false, name
   return h(`button${kind ? `.${kind}` : ''}${small ? '.small' : ''}${icon ? '.icon' : ''}`, { type: 'button', 'aria-label': name, 'data-glass': floats, ...props }, label);
 }
 
+/** Light or dark. It shows the sun or the moon, whichever is up, and one goes down as the other rises. */
+function ThemeSwitch({ onpick, name = '어두운 화면', ...props } = {}) {
+  const rays = Array.from({ length: 8 }, (_, i) => { const [x, y] = [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]; return `M${(12 + 7.4 * x).toFixed(2)} ${(12 + 7.4 * y).toFixed(2)}L${(12 + 9.7 * x).toFixed(2)} ${(12 + 9.7 * y).toFixed(2)}`; }).join('');
+  return h('button.icon.daylight', { type: 'button', role: 'switch', 'aria-label': name, 'aria-checked': String(theme.now === 'dark'), 'data-glass': true, ...props,
+    onclick: () => { theme.choose(theme.now === 'dark' ? 'light' : 'dark'); onpick?.(theme.now); } },
+  svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('g', { class: 'sun' }, svg('circle', { cx: 12, cy: 12, r: 4.3 }), svg('path', { d: rays })), svg('path', { class: 'moon', d: 'M20 14.3A8.3 8.3 0 1 1 9.7 4A6.7 6.7 0 0 0 20 14.3Z' })));
+}
+
 /** Glass that belongs together. It is drawn at once, and flows into each other when it comes close. */
 const Toolbar = (...buttons) => h('div.row.toolbar', { 'data-glass-group': true, role: 'toolbar' }, buttons);
 
 /** The bar at the top: a pane for the name, one for the menu, one for what belongs to the person. */
 function TopBar({ mark, name, items, current, tools = [], onpick }) {
-  mark ??= Mark();
   const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); onpick(value); }) }, label));
   return h('div.frame', h('div.edge', { 'data-edge': 'top' }), h('header.top',
-    h('a.logo', { href: '#', 'data-glass': true }, mark, h('span', name)),
+    h('a.logo', { href: '#', 'data-glass': true }, name ? [mark, h('span', name)] : Logo()),
     h('nav', { 'data-glass': true, 'aria-label': '메뉴' }, links),
     h('div.row.toolbar', { 'data-glass-group': true }, tools)));
 }
@@ -113,42 +120,146 @@ function Tabs(value, options, onchange, { floats = false, name } = {}) {
 // What opens above the page
 
 const opened = [];
-/** A pane beside the element that has opened it. It grows out of it, and goes back into it. */
-function popover(anchor, content, { width = 240, onclose } = {}) {
-  opened.at(-1)?.();
-  const box = h('div.popover', { popover: 'manual', 'data-glass': true, 'data-glass-size': 'lg', style: { width: `${width}px` } }, h('div.inner', content));
-  (anchor.closest('dialog') ?? document.body).append(box);
+/** Where somebody has pressed last. A drop comes from there. */
+const pressed = { x: 0, y: 0, at: -1e9 };
+document.addEventListener('pointerdown', e => Object.assign(pressed, { x: e.clientX, y: e.clientY, at: performance.now() }), true);
+const GAP = 8;
+const MOST_HIGH = 440;
+/** Below the anchor if it fits there, or else on the side with more room. What is longer than the room scrolls. */
+function beside(box, from) {
+  const inner = box.firstElementChild.matches('.inner') ? box.firstElementChild : box.querySelector('.inner');
+  inner.style.maxHeight = '';
+  const tall = Math.min(inner.offsetHeight, MOST_HIGH);
+  const [above, below] = [from.top, innerHeight - from.bottom].map(room => room - GAP * 2);
+  const down = tall <= below || below >= above;
+  inner.style.maxHeight = `${Math.min(MOST_HIGH, Math.max(96, down ? below : above))}px`;
+  box.dataset.side = down ? 'below' : 'above';
+  // It hangs on the edge beside the anchor, so that a list that becomes shorter stays there.
+  Object.assign(box.style, down ? { top: `${from.bottom + GAP}px`, bottom: 'auto' } : { top: 'auto', bottom: `${innerHeight - from.top + GAP}px` },
+    { left: `${Math.max(GAP, Math.min(from.left, innerWidth - box.offsetWidth - GAP))}px` });
+}
+
+/**
+ * A pane beside the element that has opened it: below or above it, where there is room. It comes out of it like a drop
+ * that spreads, and runs back into it. Without `width` it is as wide as its content, and not narrower than the anchor. `back` gets the focus after Escape.
+ */
+function popover(anchor, content, { width, back = anchor, onclose } = {}) {
+  // One is open at a time. Only what the anchor itself stands in stays.
+  for (const { box, close } of [...opened]) if (!box.contains(anchor)) close();
   const from = anchor.getBoundingClientRect();
+  const box = h('div.popover', { popover: 'manual', 'data-glass': true, 'data-glass-size': 'lg', style: width ? { width: `${width}px` } : { 'min-width': `${from.width}px`, 'max-width': 'min(420px, calc(100vw - 16px))' } }, h('div.inner', content));
+  (anchor.closest('.popover, dialog') ?? document.body).append(box);
   box.showPopover();
-  const tall = box.offsetHeight;
-  const down = from.bottom + 8 + tall <= innerHeight || from.top < tall + 8;
-  Object.assign(box.style, {
-    left: `${Math.max(8, Math.min(from.left, innerWidth - width - 8))}px`,
-    top: `${Math.max(8, down ? Math.min(from.bottom + 8, innerHeight - tall - 8) : from.top - tall - 8)}px`,
-  });
-  glass.grow(box, from);
+  beside(box, from);
+  // One after the other, beginning beside the anchor.
+  const rows = [...box.querySelectorAll('.menu > *, .options > *')];
+  if (box.dataset.side === 'above') rows.reverse();
+  rows.forEach((row, i) => { row.classList.add('comes'); row.style.setProperty('--turn', Math.min(i, 12)); });
+  const fresh = performance.now() - pressed.at < 700 && pressed.x >= from.left && pressed.x <= from.right && pressed.y >= from.top && pressed.y <= from.bottom;
+  const drop = { x: fresh ? pressed.x : from.left + from.width / 2, above: box.dataset.side === 'above' };
+  const radius = px(getComputedStyle(anchor.matches('.well') ? anchor.firstElementChild : anchor).borderTopLeftRadius);
+  const flows = glass.running && !calm.matches;
+  if (flows) { glass.grow(box, from, { radius, drop }); glass.ripple(anchor, -26); }
+  // Without WebGL a style does it.
+  else { box.style.setProperty('--at', `${drop.x - box.getBoundingClientRect().left}px`); box.classList.add('spreads'); }
   requestAnimationFrame(() => box.classList.add('open'));
   anchor.setAttribute('aria-expanded', 'true');
   const outside = e => { if (!box.contains(e.target) && !anchor.contains(e.target)) close(); };
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
-  document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', key, true);
+  const key = e => { if (e.key === 'Escape' && opened.at(-1)?.box === box) { e.preventDefault(); e.stopPropagation(); close(); } };
+  // The page has moved away below it.
+  const moved = e => { if (!(e.target instanceof Node && box.contains(e.target))) close(); };
+  const heard = [[document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
+  for (const [target, name, work] of heard) target.addEventListener(name, work, true);
   let done = false;
   async function close() {
     if (done) return;
     done = true;
-    opened.splice(opened.indexOf(close), 1);
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('keydown', key, true);
-    anchor.setAttribute('aria-expanded', 'false');
+    opened.splice(opened.findIndex(o => o.close === close), 1);
+    for (const [target, name, work] of heard) target.removeEventListener(name, work, true);
+    anchor.removeAttribute('aria-expanded');
+    if (box.contains(document.activeElement)) back.focus({ preventScroll: true });
+    const to = anchor.isConnected ? anchor.getBoundingClientRect() : from;
     box.classList.remove('open');
-    await glass.shrink(box, anchor.getBoundingClientRect());
-    box.remove();
     onclose?.();
+    if (flows) {
+      await glass.shrink(box, to, { radius, drop });
+      if (anchor.isConnected) glass.ripple(anchor, 44);
+    } else if (!calm.matches) await new Promise(ready => { setTimeout(ready, 160); });
+    box.remove();
   }
-  opened.push(close);
+  opened.push({ box, close });
   return close;
 }
+
+/** The options of a <select> as rows, for its list. */
+function optionsOf(select) {
+  const list = h('div.menu.choices', { role: 'listbox', 'aria-label': select.getAttribute('aria-label') ?? select.labels?.[0]?.firstElementChild?.textContent });
+  for (const option of select.options) {
+    if (option.hidden) continue;
+    const group = option.parentElement.localName === 'optgroup' ? option.parentElement : null;
+    if (group && group.firstElementChild === option) list.append(h('div.group', group.label));
+    const row = h('button', { type: 'button', role: 'option', tabIndex: -1, 'aria-selected': String(option.selected), disabled: option.disabled || group?.disabled }, h('span', option.text), option.selected && h('span.tick', { 'aria-hidden': 'true' }, '✓'));
+    row.at = option.index;
+    list.append(row);
+  }
+  return list;
+}
+/**
+ * The list of a <select>, as glass. The element stays what it is: its value, its events, its name, the form it belongs to.
+ * Only the list that the browser would draw is replaced.
+ */
+function unfold(select) {
+  const anchor = select.closest('.well') ?? select;
+  const stays = 'held' in anchor.dataset;
+  if (unfolded.has(select)) { unfolded.get(select)(); return; }
+  const list = optionsOf(select);
+  const open = [...list.querySelectorAll('[role=option]')].filter(row => !row.disabled);
+  const stand = row => row?.focus();
+  const choose = row => {
+    if (!row || row.disabled || !unfolded.has(select)) return;
+    close();
+    if (row.at === select.selectedIndex) return;
+    select.selectedIndex = row.at;
+    for (const name of ['input', 'change']) select.dispatchEvent(new Event(name, { bubbles: true }));
+  };
+  let word = '';
+  let timer;
+  list.addEventListener('keydown', e => {
+    const now = open.indexOf(document.activeElement);
+    const to = { ArrowDown: now + 1, ArrowUp: now - 1, PageDown: now + 8, PageUp: now - 8, Home: 0, End: open.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); stand(open[Math.max(0, Math.min(to, open.length - 1))]); return; }
+    if (e.key === 'Enter' || (e.key === ' ' && !word)) { e.preventDefault(); choose(document.activeElement); return; }
+    // The next element comes after the field, not after the list.
+    if (e.key === 'Tab') { close(); return; }
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    timer = setTimeout(() => { word = ''; }, 700);
+    word += e.key.toLowerCase();
+    // The same letter again goes to the next one that begins with it.
+    const same = [...word].every(c => c === word[0]);
+    const turned = [...open.slice(now + (same ? 1 : 0)), ...open.slice(0, now + (same ? 1 : 0))];
+    stand(turned.find(row => row.textContent.toLowerCase().startsWith(same ? word[0] : word)));
+  });
+  list.addEventListener('pointermove', e => { const row = e.target.closest('[role=option]'); if (row && row !== document.activeElement && !row.disabled) row.focus({ preventScroll: true }); });
+  // Also for a pointer that was pressed on the field and let go here.
+  list.addEventListener('pointerup', e => { if (!e.button) choose(e.target.closest('[role=option]')); });
+  // Assistive technology presses without a pointer.
+  list.addEventListener('click', e => choose(e.target.closest('[role=option]')));
+  const close = popover(anchor, list, { back: select, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
+  unfolded.set(select, close);
+  // The field stays glass while its list is open, although the focus is in the list.
+  if (anchor !== select) anchor.dataset.held = '';
+  (open.find(row => row.at === select.selectedIndex) ?? open[0])?.focus({ preventScroll: true });
+  document.activeElement.closest('.choices')?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+}
+const unfolded = new Map();
+const folded = e => (e.target instanceof Element && e.target.closest('select:not([multiple], [size], :disabled)')) || null;
+document.addEventListener('mousedown', e => { const select = !e.button && folded(e); if (select) { e.preventDefault(); unfold(select); } });
+document.addEventListener('keydown', e => {
+  const select = !(e.ctrlKey || e.metaKey) && [' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && folded(e);
+  if (select) { e.preventDefault(); unfold(select); }
+});
 
 /** The entries of a menu alone, for a place that has a pane already. */
 const entries = (items, chose) => h('div.menu', { role: 'menu' }, items.map(item => ('group' in item ? h('div.group', item.group)
@@ -222,6 +333,7 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     if (done) return;
     done = true;
     node.classList.remove('open');
+    sharpen();
     await (from?.isConnected ? glass.shrink(node, from.getBoundingClientRect()) : glass.vanish(node));
     node.close(); node.remove(); onclose?.(); back?.focus?.();
   };
@@ -231,8 +343,12 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     const at = node.getBoundingClientRect();
     if (!keep && e.target === node && (e.clientX < at.left || e.clientX > at.right || e.clientY < at.top || e.clientY > at.bottom)) close();
   });
+  // A window above a window softens that one. The page below it is soft already.
+  const under = [...document.querySelectorAll('dialog[open]')].pop();
+  const start = (from ?? node).getBoundingClientRect();
   document.body.append(node);
   node.showModal();
+  const sharpen = soften(() => (under ? [under] : [...document.body.children]), from ? { x: start.left + start.width / 2, y: start.top + start.height / 2 } : undefined);
   // Somebody who opens a form wants to write, not to close it.
   [...node.querySelectorAll(WRITES)].find(el => !el.disabled && el.offsetParent)?.focus({ preventScroll: true });
   if (from) glass.grow(node, from.getBoundingClientRect()); else glass.appear(node);
@@ -240,6 +356,7 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
   return close;
 }
 Dialog.sheet = sheet;
+Dialog.soften = soften;
 /** Asks before something that cannot be undone, or that others notice. */
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });
@@ -305,7 +422,8 @@ function Field(label, control, note) {
   const several = !control.matches?.('.well') && control.querySelectorAll?.('button, input, select, textarea').length > 1;
   return several ? h('div.field', { role: 'group', 'aria-label': label }, parts) : h('label.field', parts);
 }
-const Select = (value, options, onchange, props = {}) => Well(h('select', { ...props, onchange: e => onchange?.(options[e.target.selectedIndex][0]) }, options.map(([v, label]) => h('option', { selected: v === value }, label))));
+const Select = (value, options, onchange, props = {}) => Well(h('select', { ...props, onchange: e => onchange?.(options[e.target.selectedIndex][0]) }, options.map(([v, label, only]) => h('option', { selected: v === value, disabled: only }, label))));
+Select.list = optionsOf;
 const Checkbox = (value, label, onchange, props = {}) => h('label.check', h('input', { type: 'checkbox', checked: Boolean(value), onchange: e => onchange?.(e.target.checked), ...props }), label);
 
 /** On or off, at once. The knob is glass as long as it is held. */
@@ -353,6 +471,9 @@ function Chip(label, { chosen, onclick, onremove, adds = false } = {}) {
 
 /** The dog. */
 const Mark = () => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: DOG, 'fill-rule': 'evenodd' }));
+/** The dog and its name in its own letters. `alone` leaves the dog out. */
+const Logo = ({ alone = false } = {}) => h('span.wordmark', { role: 'img', 'aria-label': 'indexing dog' }, !alone && Mark(),
+  svg('svg', { class: 'name', viewBox: NAME.view, 'aria-hidden': 'true' }, svg('g', { 'fill-rule': 'evenodd' }, NAME.parts.map(d => svg('path', { d })))));
 
 const Badge = (text, kind) => h(`span.badge${kind ? `.${kind}` : ''}`, text);
 const Notice = (text, { calm: quiet = false, action } = {}) => h(`div.notice${quiet ? '.calm' : ''}`, { role: 'status' }, h('span', text), action && h('a', { href: '#', onclick: e => { e.preventDefault(); action.run?.(); } }, action.label));

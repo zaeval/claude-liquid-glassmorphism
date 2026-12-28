@@ -44,6 +44,10 @@ button:disabled { border-color: transparent; background: var(--inert); color: va
 /* Buttons of glass */
 button[data-glass] { border: 0; background: var(--glass-body); color: var(--glass-ink); padding: 5px 17px; min-height: 36px; }
 button[data-glass].icon { width: 36px; padding: 0; }
+.daylight svg { width: 20px; height: 20px; overflow: visible; }
+.daylight :is(.sun, .moon) { fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 12px 12px; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .18s; }
+.daylight .moon, [data-theme=dark] .daylight .sun { opacity: 0; transform: translateY(9px) rotate(-70deg) scale(.4); }
+[data-theme=dark] .daylight .moon { opacity: 1; transform: none; }
 button[data-glass].lit { background: none; }
 button[data-glass].primary { --glass-body: color-mix(in srgb, var(--accent) 95%, transparent); color: var(--on-accent); }
 button[data-glass].danger { --glass-body: color-mix(in srgb, var(--bad) 96%, transparent); color: var(--on-bad); }
@@ -100,7 +104,7 @@ input:disabled { opacity: .5; cursor: default; }
 .well:is(:focus-within, [data-held]) > button[data-glass].primary { color: var(--on-accent); }
 .well:has([aria-invalid=true]) { --glass-edge: var(--bad) !important; border-color: var(--bad); }
 .well:has([aria-invalid=true]):is(:focus-within, [data-held]) { border-color: transparent; }
-.well:has(:disabled) { opacity: .5; }
+.well:has(:is(input, select, textarea):disabled) { opacity: .5; }
 @media (prefers-contrast: more), (forced-colors: active) {
   .composer .well:is(:focus-within, [data-held]) { border-color: var(--ink) !important; }
   .well, .well:is(:focus-within, [data-held]) { gap: 0; border-color: var(--ink); background: var(--paper); }
@@ -136,7 +140,11 @@ input:disabled { opacity: .5; cursor: default; }
 .top { display: flex; align-items: center; gap: 12px; padding: 12px 32px; }
 .top > [data-glass], .top .toolbar > [data-glass] { min-height: var(--control-lg); }
 .logo { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 12px; margin-right: auto; font: 600 18px/1 var(--font-display); letter-spacing: -.01em; text-decoration: none; }
-.logo svg, .logo img { width: 24px; height: 24px; fill: var(--accent); }
+.logo > svg, .logo > img { width: 24px; height: 24px; fill: var(--accent); }
+/* The size of the letters sets the size of the logo. The name stands on the line where the snout ends. */
+.wordmark { display: inline-flex; align-items: center; gap: .5em; font-size: 18px; line-height: 1; }
+.wordmark svg { width: 1.45em; height: 1.45em; fill: var(--accent); flex: none; }
+.wordmark svg.name { width: auto; height: 1.24em; aspect-ratio: 168.5 / 29.5; margin-top: .14em; fill: var(--ink); }
 .top nav { display: flex; align-items: center; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .top nav.lit { overflow: visible; }
 .top nav a { padding: 0 13px; line-height: 32px; border-radius: var(--radius-capsule); font-size: 13px; color: var(--glass-muted); text-decoration: none; white-space: nowrap; }
@@ -165,13 +173,26 @@ main { padding: 20px 32px 64px; min-width: 0; max-width: 1560px; margin: 0 auto;
 
 /* What opens */
 .popover { margin: 0; inset: auto; position: fixed; padding: 0; overflow: visible; max-height: none; }
-.popover > .inner { padding: 8px; max-height: calc(100vh - 32px); overflow: auto; opacity: 0; transition: opacity .12s; border-radius: inherit; }
-.popover.open > .inner { opacity: 1; transition: opacity .2s .06s; }
+.popover > .inner { padding: 8px; max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; opacity: 0; transition: opacity .09s; border-radius: inherit; }
+/* The drop comes empty. Only when it has spread do the words rise in it, out of focus first. */
+.popover.open > .inner { opacity: 1; transition: opacity .14s .15s; }
+@keyframes surface { from { opacity: 0; transform: translateY(var(--from, -6px)) scale(.97); filter: blur(7px); } }
+.popover[data-side=above] { --from: 6px; }
+.popover.open .comes { animation: surface .24s cubic-bezier(.2, .7, .3, 1) calc(150ms + var(--turn, 0) * 14ms) backwards; }
+/* Without WebGL the pane spreads by a style. */
+@keyframes spread { from { clip-path: circle(8px at var(--at) var(--edge)); } to { clip-path: circle(150% at var(--at) var(--edge)); } }
+.popover.spreads { --edge: 0px; animation: spread .34s ease-out; }
+.popover.spreads[data-side=above] { --edge: 100%; }
+.popover.spreads:not(.open) { animation: spread .17s ease-in reverse forwards; }
 .menu, .options { display: flex; flex-direction: column; }
 [data-glass] :is(.menu, .options) button:not(.quiet) { border: 0; border-radius: var(--radius-inner); background: none; color: var(--glass-ink); justify-content: space-between; white-space: normal; text-align: left; width: 100%; padding: 5px 12px; min-height: 34px; font-size: 13px; transition: none; }
 [data-glass] .menu button:is(:hover, :focus-visible):not(.quiet), [data-glass] .options button[aria-selected=true]:not(.quiet) { background: var(--glass-fill); color: var(--glass-ink); outline-offset: -2px; }
 [data-glass] .menu button.danger-text:not(.quiet) { color: var(--bad); }
 [data-glass] .menu button.danger-text:is(:hover, :focus-visible):not(.quiet) { background: var(--bad); color: var(--on-bad); }
+.choices button > span:first-child { overflow-wrap: anywhere; }
+[data-glass] .choices button:focus:not(.quiet) { background: var(--glass-fill); outline: 0; }
+[data-glass] .choices button[aria-selected=true] { font-weight: 600; }
+[data-glass] .choices button:disabled { background: none; opacity: .5; }
 .options button small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-glass] .options button[aria-selected=true] small { color: inherit; }
 .options .group, .menu .group { font-size: 11px; color: var(--glass-muted); padding: 8px 12px 3px; }
@@ -180,12 +201,13 @@ main { padding: 20px 32px 64px; min-width: 0; max-width: 1560px; margin: 0 auto;
 .pick .options { max-height: 260px; overflow-y: auto; }
 dialog { padding: 0; width: min(520px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 40px); overflow: visible; }
 dialog.wide { width: min(860px, calc(100vw - 24px)); }
-dialog[data-glass] { --glass-behind: var(--glass-veil); --glass-behind-blur: var(--glass-blur-veil); border-radius: var(--radius-sheet); }
-dialog::backdrop { background: var(--glass-veil); -webkit-backdrop-filter: blur(var(--glass-blur-veil)); backdrop-filter: blur(var(--glass-blur-veil)); opacity: 0; transition: opacity .2s; }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { dialog::backdrop { background: color-mix(in srgb, var(--desk) 88%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-dialog.open::backdrop { opacity: 1; }
-.dialog { padding: 0 24px 24px; max-height: calc(100vh - 40px); overflow: auto; opacity: 0; transition: opacity .12s; border-radius: inherit; }
-dialog.open .dialog { opacity: 1; transition: opacity .22s .05s; }
+/* The page behind is not covered: its pieces lose their sharpness, see 35-soft.js. */
+dialog[data-glass] { --glass-behind-blur: var(--glass-blur-veil); border-radius: var(--radius-sheet); }
+dialog::backdrop { background: none; }
+html:has(dialog:modal) { overflow: hidden; scrollbar-gutter: stable; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { dialog::backdrop { background: color-mix(in srgb, var(--desk) 88%, transparent); } }
+.dialog { padding: 0 24px 24px; max-height: calc(100vh - 40px); overflow: auto; opacity: 0; filter: blur(8px); transition: opacity .1s, filter .1s; border-radius: inherit; }
+dialog.open .dialog { opacity: 1; filter: blur(0); transition: opacity .2s .15s, filter .26s .15s; }
 .dialog header { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px 12px 0; padding: 16px 0 0; }
 .toasts { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 50; width: max-content; max-width: calc(100vw - 48px); }
 .toast { display: flex; gap: 20px; align-items: baseline; padding: 12px 22px; font-size: 13px; transition: opacity .18s; }

@@ -1,0 +1,19 @@
+<!-- @dsCard group="Actions" height=110 subtitle="press it" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>ThemeSwitch</title>
+<style>
+  .pad { padding: 28px 32px; display: flex; gap: 20px; align-items: center; }
+  .pad > button.big { width: 54px; min-height: 54px; }
+  .pad > button.big svg { width: 28px; height: 28px; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  root.append(D.ThemeSwitch(), D.ThemeSwitch({ class: 'icon daylight big' }), h('p.note', '해가 지면 달이 뜬다.'));
+</script>
+</body>
+</html>
