@@ -1,8 +1,10 @@
-# indexing dog design system
+# claude-liquid-glassmorphism
+
+indexing dog의 디자인 시스템. Anthropic이나 Apple이 만든 것이 아니다.
 
 책상 위의 종이, 그 위의 유리. 읽을 것은 따뜻한 종이에 놓고, 그것을 움직이는 버튼과 메뉴는 WebGL로 그린 유리로 띄운다.
 
-*Warm paper to read on, and real refracting glass (WebGL 2, no dependencies) for the controls above it. The documentation is in Korean.*
+*Warm paper to read on, and real refracting glass (WebGL 2, no dependencies) for the controls above it. Unofficial: not made by or affiliated with Anthropic or Apple. The documentation is in Korean.*
 
 ![밝은 화면](docs/light.jpg)
 
