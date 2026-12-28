@@ -67,7 +67,7 @@ const Toolbar = (...buttons) => h('div.row.toolbar', { 'data-glass-group': true,
 
 /** The bar at the top: a pane for the name, one for the menu, one for what belongs to the person. */
 function TopBar({ mark, name, items, current, tools = [], onpick }) {
-  const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); onpick(value); }) }, label));
+  const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); links.forEach(link => link.toggleAttribute('aria-current', false)); e.currentTarget.setAttribute('aria-current', 'page'); onpick(value); }) }, label));
   return h('div.frame', h('div.edge', { 'data-edge': 'top' }), h('header.top',
     h('a.logo', { href: '#', 'data-glass': true }, name ? [mark, h('span', name)] : Logo()),
     h('nav', { 'data-glass': true, 'aria-label': '메뉴' }, links),
@@ -143,7 +143,7 @@ function beside(box, from) {
  * A pane beside the element that has opened it: below or above it, where there is room. It comes out of it like a drop
  * that spreads, and runs back into it. Without `width` it is as wide as its content, and not narrower than the anchor. `back` gets the focus after Escape.
  */
-function popover(anchor, content, { width, back = anchor, onclose } = {}) {
+function popover(anchor, content, { width, back = anchor, held = false, onclose } = {}) {
   // One is open at a time. Only what the anchor itself stands in stays.
   for (const { box, close } of [...opened]) if (!box.contains(anchor)) close();
   const from = anchor.getBoundingClientRect();
@@ -168,7 +168,9 @@ function popover(anchor, content, { width, back = anchor, onclose } = {}) {
   const key = e => { if (e.key === 'Escape' && opened.at(-1)?.box === box) { e.preventDefault(); e.stopPropagation(); close(); } };
   // The page has moved away below it.
   const moved = e => { if (!(e.target instanceof Node && box.contains(e.target))) close(); };
-  const heard = [[document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
+  // Pressed again, the anchor closes it. Its own click would open it anew. The list of a field does this itself.
+  const again = e => { if (!held && anchor.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  const heard = [[document, 'click', again], [document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
   for (const [target, name, work] of heard) target.addEventListener(name, work, true);
   let done = false;
   async function close() {
@@ -246,7 +248,7 @@ function unfold(select) {
   list.addEventListener('pointerup', e => { if (!e.button) choose(e.target.closest('[role=option]')); });
   // Assistive technology presses without a pointer.
   list.addEventListener('click', e => choose(e.target.closest('[role=option]')));
-  const close = popover(anchor, list, { back: select, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
+  const close = popover(anchor, list, { back: select, held: true, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
   unfolded.set(select, close);
   // The field stays glass while its list is open, although the focus is in the list.
   if (anchor !== select) anchor.dataset.held = '';
@@ -333,8 +335,12 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     if (done) return;
     done = true;
     node.classList.remove('open');
-    sharpen();
-    await (from?.isConnected ? glass.shrink(node, from.getBoundingClientRect()) : glass.vanish(node));
+    if (!flows) { if (!calm.matches) await new Promise(ready => { setTimeout(ready, 160); }); }
+    else if (from?.isConnected) {
+      const work = glass.shrink(node, from.getBoundingClientRect(), { radius, drop });
+      setTimeout(() => { if (from.isConnected) glass.ripple(from, 44); }, 330);
+      await work;
+    } else await glass.shrink(node, null, { drop: {} });
     node.close(); node.remove(); onclose?.(); back?.focus?.();
   };
   const node = sheet(title, content, close, wide);
@@ -343,20 +349,27 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     const at = node.getBoundingClientRect();
     if (!keep && e.target === node && (e.clientX < at.left || e.clientX > at.right || e.clientY < at.top || e.clientY > at.bottom)) close();
   });
-  // A window above a window softens that one. The page below it is soft already.
-  const under = [...document.querySelectorAll('dialog[open]')].pop();
   const start = (from ?? node).getBoundingClientRect();
   document.body.append(node);
   node.showModal();
-  const sharpen = soften(() => (under ? [under] : [...document.body.children]), from ? { x: start.left + start.width / 2, y: start.top + start.height / 2 } : undefined);
   // Somebody who opens a form wants to write, not to close it.
   [...node.querySelectorAll(WRITES)].find(el => !el.disabled && el.offsetParent)?.focus({ preventScroll: true });
-  if (from) glass.grow(node, from.getBoundingClientRect()); else glass.appear(node);
+  // It comes out of the button like a drop, flies to its place and spreads there.
+  const flows = glass.running && !calm.matches;
+  const fresh = from && performance.now() - pressed.at < 700 && pressed.x >= start.left && pressed.x <= start.right && pressed.y >= start.top && pressed.y <= start.bottom;
+  const drop = fresh ? { x: pressed.x, y: pressed.y } : {};
+  const radius = from && px(getComputedStyle(from).borderTopLeftRadius);
+  if (flows) { glass.grow(node, from ? start : null, { radius, drop }); if (from) glass.ripple(from, -26); }
+  else {
+    const at = node.getBoundingClientRect();
+    node.style.setProperty('--at-x', `${(from ? start.left + start.width / 2 : at.left + at.width / 2) - at.left}px`);
+    node.style.setProperty('--at-y', `${(from ? start.top + start.height / 2 : at.top + at.height / 2) - at.top}px`);
+    node.classList.add('spreads');
+  }
   requestAnimationFrame(() => node.classList.add('open'));
   return close;
 }
 Dialog.sheet = sheet;
-Dialog.soften = soften;
 /** Asks before something that cannot be undone, or that others notice. */
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });

@@ -19,7 +19,7 @@ interface IndexingDog {
   svg(tag: string, props?: Props, ...children: Content[]): SVGElement;
   theme: { readonly now: 'light' | 'dark'; choose(value: 'light' | 'dark' | 'device'): void };
   /** The WebGL part. It starts by itself, unless <html data-glass-off>. */
-  glass: { readonly running: boolean; start(): void; stop(): void; /** Say that a picture behind changed and the DOM did not. */ refresh(): void; wake(ms?: number): void; grow(el: Element, from: DOMRect): void; shrink(el: Element, to: DOMRect): Promise<void>; appear(el: Element): void; vanish(el: Element): Promise<void> };
+  glass: { readonly running: boolean; start(): void; stop(): void; /** Say that a picture behind changed and the DOM did not. */ refresh(): void; wake(ms?: number): void; /** `drop` with `above` hangs beside `from`; with a place, or empty, it flies to where `el` is. Without `from` it spreads in its own middle. */ grow(el: Element, from: DOMRect | null, how?: { radius?: number; drop?: { x?: number; y?: number; above?: boolean } }): void; shrink(el: Element, to: DOMRect | null, how?: { radius?: number; drop?: { x?: number; y?: number; above?: boolean } }): Promise<void>; ripple(el: Element, by: number): void; appear(el: Element): void; vanish(el: Element): Promise<void> };
 
   // Actions and navigation
   Button(label: Content, props?: ButtonProps): HTMLButtonElement;
@@ -64,6 +64,10 @@ interface IndexingDog {
   Badge(text: string, kind?: 'on' | 'bad'): HTMLElement;
   Notice(text: string, props?: { calm?: boolean; action?: { label: string; run: () => void } }): HTMLElement;
   Empty(text: string, action?: HTMLElement): HTMLElement;
+  /** The place of something that is on its way. `words` are for whoever cannot see it. */
+  Skeleton(kind?: 'rows' | 'lines' | 'chart' | 'page', props?: { words?: string }): HTMLElement;
+  /** The reason of a short wait without a shape. */
+  Loading(words?: string): HTMLElement;
   Code(text: string, props?: { oncopy?: () => void }): HTMLElement;
 
   // Charts

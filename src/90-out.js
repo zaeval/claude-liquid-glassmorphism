@@ -9,11 +9,12 @@ const theme = {
 };
 
 window.IndexingDog = {
-  glass, theme, h, svg, num, percent, popover, hue,
+  glass, glide, theme, h, svg, num, percent, popover, hue,
   Button, ThemeSwitch, Toolbar, TopBar, Tabs, Menu, Picker, Dialog, Confirm, Toast, Tooltip, Switch, Slider, Composer, SelectionBar, SideNav,
-  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Logo, Greeting, Card, Tile, Table, Details, Code, Empty,
+  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Logo, Greeting, Card, Tile, Table, Details, Code, Empty, Skeleton, Loading,
   Chart, Legend, Hero, Ranks, Shares, Funnel, Retention, Calendar, Interval, Meter,
 };
 if (!('glassOff' in document.documentElement.dataset)) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', glass.start); else glass.start();
+  glide.start();
 }

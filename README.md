@@ -8,7 +8,7 @@ indexing dog의 디자인 시스템. Anthropic이나 Apple이 만든 것이 아�
 
 ![밝은 화면](docs/light.jpg)
 
-| 어두운 화면 | 창이 열리면 페이지에 있는 것이 하나씩 흐려진다 |
+| 어두운 화면 | 창이 열리면 뒤의 페이지 전체가 흐려진다 |
 |---|---|
 | ![어두운 화면](docs/dark.jpg) | ![창](docs/dialog.jpg) |
 

@@ -1,0 +1,20 @@
+<!-- @dsCard group="Paper" height=330 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Skeleton</title>
+<style>
+  .pad { padding: 20px; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .two > .card { display: flex; flex-direction: column; }
+  .two .skeleton.chart { flex: 1; }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  root.append(h('div.two', h('div.card', D.Skeleton('chart')), h('div.stack', h('div.card', D.Skeleton('lines')), h('div.card', D.Skeleton('rows')))));
+</script>
+</body>
+</html>

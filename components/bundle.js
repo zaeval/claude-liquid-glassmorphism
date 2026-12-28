@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"IndexingDog","components":[{"name":"Glass"},{"name":"Button"},{"name":"ThemeSwitch"},{"name":"TopBar"},{"name":"Tabs"},{"name":"Menu"},{"name":"Picker"},{"name":"Dialog"},{"name":"Toast"},{"name":"Tooltip"},{"name":"Switch"},{"name":"Slider"},{"name":"Composer"},{"name":"SelectionBar"},{"name":"SideNav"},{"name":"Field"},{"name":"Select"},{"name":"Checkbox"},{"name":"Chip"},{"name":"Badge"},{"name":"Notice"},{"name":"Logo"},{"name":"Greeting"},{"name":"Card"},{"name":"Tile"},{"name":"Table"},{"name":"Details"},{"name":"Code"},{"name":"Empty"},{"name":"Chart"},{"name":"Hero"},{"name":"Ranks"},{"name":"Shares"},{"name":"Funnel"},{"name":"Retention"},{"name":"Calendar"},{"name":"Interval"},{"name":"Meter"}]} */
+/* @ds-bundle: {"format":4,"namespace":"IndexingDog","components":[{"name":"Glass"},{"name":"Button"},{"name":"ThemeSwitch"},{"name":"TopBar"},{"name":"Tabs"},{"name":"Menu"},{"name":"Picker"},{"name":"Dialog"},{"name":"Toast"},{"name":"Tooltip"},{"name":"Switch"},{"name":"Slider"},{"name":"Composer"},{"name":"SelectionBar"},{"name":"SideNav"},{"name":"Field"},{"name":"Select"},{"name":"Checkbox"},{"name":"Chip"},{"name":"Badge"},{"name":"Notice"},{"name":"Logo"},{"name":"Greeting"},{"name":"Card"},{"name":"Tile"},{"name":"Table"},{"name":"Details"},{"name":"Code"},{"name":"Empty"},{"name":"Skeleton"},{"name":"Loading"},{"name":"Chart"},{"name":"Hero"},{"name":"Ranks"},{"name":"Shares"},{"name":"Funnel"},{"name":"Retention"},{"name":"Calendar"},{"name":"Interval"},{"name":"Meter"}]} */
 (() => {
 'use strict';
 /** The outline of the dog, as in assets/Logos/indexing-dog.svg. */
@@ -39,10 +39,17 @@ const NAME = {
  *
  * Glass never shows other glass. An element with data-glass and everything in it stays out of the list, unless the
  * list belongs to that element.
+ *
+ * Asking the browser for a style is what takes the time. So the list holds only what lies near the glass, as far as one can
+ * scroll before it is made again.
  */
 const OUT = 'dialog, [popover], .glass-canvas, .sr, script, style, template, noscript, head, option';
 const SHAPES = 'path, rect, circle, ellipse, line, polyline, polygon, text';
 const px = v => parseFloat(v) || 0;
+/** How far around the glass the list reaches, in pixels. */
+const REACH = 400;
+/** So many milliseconds a list holds at least, while the page goes on changing. */
+const HOLDS = 140;
 
 /**
  * Calls `work` in the next frame after the size of `el` has changed. Work that changes the size again inside the observer
@@ -81,12 +88,33 @@ class Scene {
     this.stale = true;
     this.turn = 0;
     this.live = false;
+    this.frames = [];
+    /** The place of each layer that shows this scene, as [left, top, right, bottom] in the window. */
+    this.needs = new Map();
+    this.bands = [];
+    this.at = -Infinity;
   }
 
-  /** Reads the elements again, if something has changed. */
-  read() {
-    if (!this.stale) return;
+  /** Whether the list still holds everything around a place of the window. */
+  covers([left, top, right, bottom]) {
+    const [page, ...inner] = this.frames;
+    if (!page) return false;
+    const dx = page.el.scrollLeft - page.x, dy = page.el.scrollTop - page.y;
+    return this.bands.some(b => left + dx >= b[0] && top + dy >= b[1] && right + dx <= b[2] && bottom + dy <= b[3])
+      && inner.every(f => Math.abs(f.el.scrollLeft - f.x) < REACH / 2 && Math.abs(f.el.scrollTop - f.y) < REACH / 2);
+  }
+
+  near(at) { return this.bands.some(b => at.right >= b[0] && at.bottom >= b[1] && at.left <= b[2] && at.top <= b[3]); }
+
+  /** Reads the elements again, if something has changed. Says how many milliseconds later it has to be asked again, or 0. */
+  read(host, need, now = performance.now()) {
+    this.needs.set(host, need);
+    const enough = this.covers(need);
+    if (!this.stale && enough) return 0;
+    if (enough && now - this.at < HOLDS) return HOLDS - (now - this.at);
     this.stale = false;
+    this.at = now;
+    this.bands = [...this.needs.values()].map(([left, top, right, bottom]) => [left - REACH, top - REACH, right + REACH, bottom + REACH]);
     this.turn++;
     this.items = [];
     this.live = false;
@@ -97,7 +125,8 @@ class Scene {
     // The ground of glass in glass is the body of the outer one, without what shows through it.
     this.ground = own ? getComputedStyle(this.root).getPropertyValue('--glass-solid').trim()
       : [document.body, document.documentElement].map(n => getComputedStyle(n).backgroundColor).find(seen) ?? this.unpainted();
-    this.children(this.root, base, null, 1);
+    this.children(this.root, base, null, 1, getComputedStyle(this.root));
+    return 0;
   }
 
   /** The ground of a page without a colour of its own, such as a frame that shows what lies under it: white, or the desk when that is dark. */
@@ -113,12 +142,12 @@ class Scene {
     return made;
   }
 
-  children(el, frame, clip, alpha) {
+  children(el, frame, clip, alpha, style) {
     for (const node of el.childNodes) {
-      if (node.nodeType === 3) this.text(node, el, frame, clip, alpha);
+      if (node.nodeType === 3) this.text(node, el, frame, clip, alpha, style);
       else if (node.nodeType === 1) this.element(node, frame, clip, alpha);
     }
-    if (el.shadowRoot) this.children(el.shadowRoot, frame, clip, alpha);
+    if (el.shadowRoot) this.children(el.shadowRoot, frame, clip, alpha, style);
   }
 
   element(el, frame, clip, alpha) {
@@ -133,11 +162,12 @@ class Scene {
       for (const item of this.items.slice(from)) item.owner = el;
       return;
     }
+    const at = el.getBoundingClientRect();
+    if (at.width && at.height && !this.near(at)) return;
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden') return;
     alpha *= Number(style.opacity);
     if (!alpha) return;
-    const at = el.getBoundingClientRect();
     const add = item => this.items.push({ x: at.left, y: at.top, w: at.width, h: at.height, frame, clip, alpha, ...item });
     if (el.dataset.edge) add({ kind: 'edge', fill: style.getPropertyValue('--desk').trim() || '#fff', to: el.dataset.edge });
     else if (style.display !== 'contents' && at.width && at.height) this.box(style, add);
@@ -153,26 +183,26 @@ class Scene {
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
       const mine = { x: at.left, y: at.top, w: at.width, h: at.height, frame, up: clip };
       const moves = el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
-      this.children(el, moves ? this.frame(el, frame) : frame, mine, alpha);
+      this.children(el, moves ? this.frame(el, frame) : frame, mine, alpha, style);
       return;
     }
-    this.children(el, frame, clip, alpha);
+    this.children(el, frame, clip, alpha, style);
   }
 
   box(style, add) {
+    const fill = seen(style.backgroundColor) ? style.backgroundColor : null;
+    if (style.borderWidth === '0px') { if (fill) add({ kind: 'box', fill, lines: null, radius: px(style.borderTopLeftRadius), round: style.borderTopLeftRadius.endsWith('%') }); return; }
     const sides = ['Top', 'Right', 'Bottom', 'Left'].map(side => ({
       width: style[`border${side}Style`] === 'none' ? 0 : px(style[`border${side}Width`]),
       color: style[`border${side}Color`], dashed: style[`border${side}Style`] === 'dashed',
     }));
     const lines = sides.some(s => s.width && seen(s.color)) ? sides : null;
-    const fill = seen(style.backgroundColor) ? style.backgroundColor : null;
     if (fill || lines) add({ kind: 'box', fill, lines, radius: px(style.borderTopLeftRadius), round: style.borderTopLeftRadius.endsWith('%') });
   }
 
-  text(node, el, frame, clip, alpha) {
+  text(node, el, frame, clip, alpha, style) {
     const all = node.data;
     if (!/\S/.test(all)) return;
-    const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || !seen(style.color)) return;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -210,14 +240,17 @@ class Scene {
   }
 
   drawing(root, frame, clip, alpha) {
+    // How strong the groups are in which the shapes stand.
+    const strong = new Map([[root, alpha]]);
+    const strength = n => { if (!strong.has(n)) strong.set(n, Number(getComputedStyle(n).opacity) * strength(n.parentNode)); return strong.get(n); };
     for (const el of root.querySelectorAll(SHAPES)) {
+      const at = el.getBoundingClientRect();
+      if (!this.near(at)) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
-      const at = el.getBoundingClientRect();
       const m = el.getScreenCTM();
       if (!m) continue;
-      let faint = alpha;
-      for (let n = el; n && n !== root; n = n.parentNode) faint *= Number(getComputedStyle(n).opacity);
+      const faint = Number(style.opacity) * strength(el.parentNode);
       const wide = px(style.strokeWidth);
       const item = {
         kind: 'shape', x: at.left - wide, y: at.top - wide, w: at.width + wide * 2, h: at.height + wide * 2, frame, clip, alpha: faint, m,
@@ -368,8 +401,8 @@ uniform vec4 uRim, uEdge, uShade, uBehind;
 uniform float uMerge, uIor, uSplit, uVeil; // the last: how much the page is blurred already
 uniform vec2 uLight;
 uniform vec4 uFrom;          // what a drop comes out of: middle, half of width and height
-uniform vec4 uNeck;          // its radius, how far the two reach out for each other, where, and how wide
-uniform float uSide;         // on which side: 1 below, -1 above
+uniform vec4 uNeck;          // its radius, how far the two reach out for each other, how wide the neck is
+uniform vec4 uMouth;         // where the neck begins, and which way it goes
 out vec4 color;
 
 float box(vec2 p, vec4 b, float r) {
@@ -388,12 +421,14 @@ float field(vec2 p) {
 }
 /* The same with the neck to what the drop comes out of. That is only strong around one place, so the neck is a thread. */
 float whole(vec2 p, float d, float from) {
-  float far = (p.x - uNeck.z) / uNeck.w, k = uNeck.y * exp(-far * far) * smoothstep(-.3, .8, uSide * (p.y - uFrom.y) / uFrom.w);
+  vec2 q = p - uMouth.xy, way = uMouth.zw;
+  float far = (q.x * way.y - q.y * way.x) / uNeck.z;
+  float k = uNeck.y * exp(-far * far) * smoothstep(-.3, .8, dot(p - uFrom.xy, way) / dot(abs(way), uFrom.zw));
   if (k < .01) return d;
   float h = max(k - abs(d - from), 0.) / k;
   return min(d, from) - h * h * k * .25;
 }
-float edgeAt(vec2 p) { return uNeck.w > 0. ? whole(p, field(p), box(p, uFrom, uNeck.x)) : field(p); }
+float edgeAt(vec2 p) { return uNeck.z > 0. ? whole(p, field(p), box(p, uFrom, uNeck.x)) : field(p); }
 vec3 behind(vec2 p, float blur) {
   float lod = max(log2(max(blur * uRatio, 1.)) - .8, 0.);
   vec3 sum = vec3(0.);
@@ -410,7 +445,7 @@ void main() {
   float d = field(p);
   // The thing itself is drawn by the page. Only what stands out of it is drawn here: the neck and the drop.
   float apart = 1.;
-  if (uNeck.w > 0.) {
+  if (uNeck.z > 0.) {
     float from = box(p, uFrom, uNeck.x), one = whole(p, d, from);
     apart = smoothstep(.2, 2.6, from - one);
     d = one;
@@ -430,7 +465,7 @@ void main() {
   float soft = mix(5., 17., thick);
   float below = field(p - vec2(0., mix(3., 13., thick)));
   float shade = uShade.a * more.w * there / (1. + exp(below / (soft * .5)));
-  shade *= uNeck.w > 0. ? smoothstep(-2., 3., box(p, uFrom, uNeck.x)) : 1.;
+  shade *= uNeck.z > 0. ? smoothstep(-2., 3., box(p, uFrom, uNeck.x)) : 1.;
   float inside = clamp(.5 - d * uRatio, 0., 1.) * apart;
   if (inside <= 0.) { color = vec4(uShade.rgb * shade, shade); return; }
 
@@ -479,7 +514,7 @@ void main() {
   color = vec4(c * all + uShade.rgb * shade * (1. - all), all + shade * (1. - all));
 }`;
 
-const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight', 'uFrom', 'uNeck', 'uSide'];
+const NAMES = ['uScene', 'uSize', 'uRatio', 'uHigh', 'uCount', 'uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uMerge', 'uIor', 'uSplit', 'uVeil', 'uLight', 'uFrom', 'uNeck', 'uMouth'];
 
 /** One context for the whole page. Every layer keeps a copy of its picture, so the context can go when all is still. */
 class Renderer {
@@ -527,8 +562,8 @@ class Renderer {
     gl.uniform1f(at.uRatio, ratio);
     gl.uniform1f(at.uHigh, high);
     gl.uniform1i(at.uCount, values.count);
-    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uFrom', 'uNeck']) gl.uniform4fv(at[n], values[n]);
-    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil', 'uSide']) gl.uniform1f(at[n], values[n]);
+    for (const n of ['uBox', 'uForm', 'uBody', 'uGlow', 'uMore', 'uRim', 'uEdge', 'uShade', 'uBehind', 'uFrom', 'uNeck', 'uMouth']) gl.uniform4fv(at[n], values[n]);
+    for (const n of ['uMerge', 'uIor', 'uSplit', 'uVeil']) gl.uniform1f(at[n], values[n]);
     gl.uniform2fv(at.uLight, values.uLight);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -611,9 +646,12 @@ class Pane {
     this.swell = new Spring(0, 420, .5);
     this.there = new Spring(this.lens || this.wakes ? 0 : 1, 230, .85);
     this.x = this.y = 0;
-    /** Its four edges and its radius, while it is on the way from or to another place. */
+    /** While it is on the way from or to another place: its four edges and its radius. A drop that flies has its middle, half of its width and height, and its radius. */
     this.path = null;
-    /** What it comes out of as a drop: { box, radius, x }. `neck` is how far the two reach out for each other. */
+    this.flies = false;
+    /** The smaller drop that follows one that flies. */
+    this.tail = null;
+    /** What it comes out of as a drop: { box, radius, mouth, way, wide }. `neck` is how far the two reach out for each other. */
     this.from = null;
     this.neck = new Spring(0, 150, 1);
     this.level = null;
@@ -622,12 +660,16 @@ class Pane {
 
   /** It is where it belongs. */
   settle() {
-    this.path = this.from = null;
+    this.path = this.from = this.tail = null;
+    this.flies = false;
     this.neck.value = this.neck.target = this.neck.speed = 0;
     if (this.inner) this.inner.style.clipPath = '';
   }
 
-  springs() { return [this.touch, this.reach, this.swell, this.there, this.neck, ...(this.path ?? [])]; }
+  springs() { return [this.touch, this.reach, this.swell, this.there, this.neck, ...(this.path ?? []), ...(this.tail ?? [])]; }
+
+  /** Everything on the way has come to its end. */
+  get arrived() { return this.path[this.flies ? 2 : 1].target !== (this.flies ? 0 : this.path[0].target) && this.path.every(s => s.value === s.target && !s.speed); }
 
   /** Where it is: as the browser says, or on the way from somewhere else. */
   place() {
@@ -635,10 +677,12 @@ class Pane {
     const style = getComputedStyle(this.el);
     let box = [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, px(style.borderTopLeftRadius)];
     if (this.path) {
-      const goal = this.leaving ?? [at.left, at.right, at.top, at.bottom, box[4]];
+      const goal = this.leaving ?? (this.flies ? box : [at.left, at.right, at.top, at.bottom, box[4]]);
       this.path.forEach((s, i) => { s.target = goal[i]; });
-      const [left, right, top, bottom, radius] = this.path.map(s => s.value);
-      box = [(left + right) / 2, (top + bottom) / 2, Math.max(1, (right - left) / 2), Math.max(1, (bottom - top) / 2), radius];
+      const [a, b, c, d, radius] = this.path.map(s => s.value);
+      box = this.flies ? [a, b, Math.max(1, c), Math.max(1, d), radius] : [(a + b) / 2, (c + d) / 2, Math.max(1, (b - a) / 2), Math.max(1, (d - c) / 2), radius];
+      const [left, right, top, bottom] = [box[0] - box[2], box[0] + box[2], box[1] - box[3], box[1] + box[3]];
+      this.tail?.forEach((s, i) => { s.target = box[i]; });
       // What stands on the glass is only seen as far as the glass has come.
       if (this.inner) this.inner.style.clipPath = `inset(${[top - at.top, at.right - right, at.bottom - bottom, left - at.left].map(v => `${v.toFixed(1)}px`).join(' ')} round ${Math.max(0, Math.min(radius, box[2], box[3])).toFixed(1)}px)`;
     }
@@ -646,7 +690,7 @@ class Pane {
     box[2] = Math.max(1, box[2] + more);
     box[3] = Math.max(1, box[3] + more);
     box[4] = Math.min(box[4] + more, box[2], box[3]);
-    return { box, style };
+    return { box, style, at };
   }
 }
 
@@ -663,7 +707,7 @@ class Layer {
     this.last = '';
   }
 
-  gone() { this.canvas.remove(); this.host.classList.remove('lit'); for (const p of this.panes) p.el.classList.remove('lit'); }
+  gone(scenes) { for (const s of scenes) s.needs.delete(this.host); this.canvas.remove(); this.host.classList.remove('lit'); for (const p of this.panes) p.el.classList.remove('lit'); }
 }
 
 const glass = (() => {
@@ -671,9 +715,9 @@ const glass = (() => {
   const panes = new WeakMap();
   const scenes = new Map();
   const values = { ...Object.fromEntries(['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => [n, new Float32Array(MOST * 4)])) };
-  const pad = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  probe.canvas.width = 16; probe.canvas.height = 8;
+  const sheet = size => Object.assign(document.createElement('canvas'), size).getContext('2d', { willReadFrequently: true });
+  const pad = sheet({});
+  const probe = sheet({ width: 16, height: 8 });
   const light = new Spring(0, 60, 1);
   const NONE = [0, 0, 0, 0];
   let renderer = null;
@@ -684,6 +728,8 @@ const glass = (() => {
   let until = 0;
   let sought = true;
   let resting = null;
+  let rereads = 0;
+  let warming = 0;
   let pointer = null;
 
   const pane = el => { if (!panes.has(el)) panes.set(el, new Pane(el)); return panes.get(el); };
@@ -705,7 +751,7 @@ const glass = (() => {
       if (!hosts.has(at)) hosts.set(at, []);
       hosts.get(at).push(el);
     }
-    for (const [host, layer] of layers) if (!hosts.has(host) || !host.isConnected) { layer.gone(); layers.delete(host); }
+    for (const [host, layer] of layers) if (!hosts.has(host) || !host.isConnected) { layer.gone(scenes.values()); layers.delete(host); }
     for (const [host, els] of hosts) {
       if (!layers.has(host)) layers.set(host, new Layer(host));
       const layer = layers.get(host);
@@ -724,7 +770,7 @@ const glass = (() => {
       if (p.lens) p.there.target = 'held' in p.el.dataset ? 1 : 0;
       if (p.wakes) p.there.target = awake(p.el) ? 1 : 0;
       for (const s of p.springs()) moves = s.step(dt) || moves;
-      if (p.path && !p.leaving && p.path[0].target !== p.path[1].target && p.path.every(s => s.value === s.target && !s.speed)) p.settle();
+      if (p.path && !p.leaving && p.arrived) p.settle();
     }
     const visible = layer.panes.filter(p => p.there.value > .001 && p.el.getClientRects().length);
     if (!visible.length) { if (layer.last) { layer.canvas.style.display = 'none'; layer.last = ''; } return moves; }
@@ -732,9 +778,13 @@ const glass = (() => {
     const large = parts.some(({ p }) => p.el.dataset.glassSize === 'lg');
     const room = large ? 72 : 26;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const { box: [x, y, w, h] } of parts) { x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+    const reach = (left, top, right, bottom) => { x0 = Math.min(x0, left); y0 = Math.min(y0, top); x1 = Math.max(x1, right); y1 = Math.max(y1, bottom); };
+    // What is on the way has the room for all of it from the start. Otherwise the picture of the page would be new in every frame.
+    for (const { p, at, box: [x, y, w, h] } of parts) if (p.path && at.width) reach(at.left, at.top, at.right, at.bottom); else reach(x - w, y - h, x + w, y + h);
     const drop = visible.find(p => p.from)?.from;
-    if (drop) { const [x, y, w, h] = drop.box; x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - h); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+    if (drop) { const [x, y, w, h] = drop.box; reach(x - w, y - h, x + w, y + h); }
+    // Its tail is one more shape, which flows together with it.
+    for (const { p, style, box } of [...parts]) if (p.tail && parts.length < MOST) { const r = Math.min(box[2], box[3], 40) * .72; parts.push({ p, style, box: [p.tail[0].value, p.tail[1].value, r, r, r], tail: true }); }
     if (!(x1 > x0 && y1 > y0) || y1 < -80 || y0 > innerHeight + 80) return moves;
     // On whole pixels, or the copy is blurred.
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -745,7 +795,8 @@ const glass = (() => {
 
     const root = getComputedStyle(layer.host);
     const world = scene(layer.host);
-    world.read();
+    const wait = world.read(layer.host, [Math.max(0, x0), Math.max(0, y0), Math.min(innerWidth, x0 + w), Math.min(innerHeight, y0 + h)], now);
+    if (wait) { clearTimeout(rereads); rereads = setTimeout(() => wake(), wait + 4); }
     const place = world.frames.map(f => `${f.el.scrollLeft},${f.el.scrollTop}`).join();
     const base = [world.turn, place, x0, y0, w, h, ratio, world.live ? now : ''].join();
     const fresh = base !== layer.base || !layer.texture;
@@ -773,16 +824,16 @@ const glass = (() => {
     all.uShade = hues(own.getPropertyValue('--glass-shade'));
     all.uBehind = hues(own.getPropertyValue('--glass-behind') || 'rgba(0,0,0,0)');
     all.uVeil = token(own, '--glass-behind-blur', 0);
-    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + most(parts.map(({ p }) => p.swell.value)) * 14 : 0;
+    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + Math.max(...parts.map(({ p, tail }) => (tail ? 2 : p.swell.value))) * 14 : 0;
     all.uIor = dense.matches ? 1.02 : token(root, '--glass-ior', 1.5);
     all.uSplit = dense.matches ? 0 : token(root, '--glass-dispersion', .05);
     all.uFrom = drop ? [drop.box[0] - x0, drop.box[1] - y0, drop.box[2], drop.box[3]] : NONE;
-    all.uNeck = drop ? [drop.radius, Math.max(0, visible.find(p => p.from).neck.value), drop.x - x0, drop.wide] : NONE;
-    all.uSide = drop?.above ? -1 : 1;
+    all.uNeck = drop ? [drop.radius, Math.max(0, visible.find(p => p.from).neck.value), drop.wide, 0] : NONE;
+    all.uMouth = drop ? [drop.mouth[0] - x0, drop.mouth[1] - y0, ...drop.way] : NONE;
     const turn = (token(root, '--glass-light', -115) + light.value) * Math.PI / 180;
     all.uLight = [Math.cos(turn), Math.sin(turn)];
 
-    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight, all.uFrom, all.uNeck].join('|');
+    const key = [base, ...['uBox', 'uForm', 'uBody', 'uGlow', 'uMore'].map(n => all[n].subarray(0, parts.length * 4).join()), all.uRim, all.uEdge, all.uShade, all.uBehind, all.uVeil, all.uLight, all.uFrom, all.uNeck, all.uMouth].join('|');
     if (!fresh && key === layer.last) return moves;
     if (!renderer) renderer = new Renderer();
     if (fresh) {
@@ -801,7 +852,8 @@ const glass = (() => {
     else layer.picture.clearRect(0, 0, wide, high);
     layer.picture.drawImage(renderer.canvas, 0, top, wide, high, 0, 0, wide, high);
     const at = layer.host.getBoundingClientRect();
-    layer.canvas.style.cssText = `display:block;left:${x0 - at.left - layer.host.clientLeft + layer.host.scrollLeft}px;top:${y0 - at.top - layer.host.clientTop + layer.host.scrollTop}px;width:${w}px;height:${h}px`;
+    Object.assign(layer.canvas.style, { display: 'block', width: `${w}px`, height: `${h}px`,
+      left: `${x0 - at.left - layer.host.clientLeft + layer.host.scrollLeft}px`, top: `${y0 - at.top - layer.host.clientTop + layer.host.scrollTop}px` });
     layer.last = key;
     layer.host.classList.add('lit');
     for (const { p } of parts) p.el.classList.add('lit');
@@ -813,7 +865,8 @@ const glass = (() => {
    * light ones. Large glass stays as it is: a menu that changes its colour is a distraction.
    */
   function judge(parts, x0, y0, ratio) {
-    for (const { p, box: [x, y, w, h] } of parts) {
+    for (const { p, box: [x, y, w, h], tail } of parts) {
+      if (tail) continue;
       probe.drawImage(pad.canvas, (x - w - x0) * ratio, (y - h - y0) * ratio, w * 2 * ratio, h * 2 * ratio, 0, 0, 16, 8);
       const { data } = probe.getImageData(0, 0, 16, 8);
       let sum = 0, square = 0;
@@ -852,6 +905,15 @@ const glass = (() => {
     clearTimeout(resting);
     resting = setTimeout(() => { renderer?.end(); forget(); }, 3000);
   }
+  /** Somebody has come back to the page. What draws is made ready now, and not in the first frame of what opens next. */
+  function warm() {
+    if (!on || renderer || warming) return;
+    warming = setTimeout(() => {
+      warming = 0;
+      try { if (on) renderer ??= new Renderer(); } catch { /* The next frame says so. */ }
+      wake();
+    }, 0);
+  }
   function forget() { renderer = null; for (const layer of layers.values()) { layer.texture = null; layer.base = ''; } }
   function next() { if (!queued) { queued = requestAnimationFrame(draw); } }
 
@@ -866,8 +928,8 @@ const glass = (() => {
 
   const under = target => (target instanceof Element ? target.closest('[data-glass]') : null);
   const listeners = [
-    [window, 'resize', () => changed()],
-    [window, 'scroll', () => wake(), { capture: true, passive: true }],
+    [globalThis, 'resize', () => changed()],
+    [globalThis, 'scroll', () => wake(), { capture: true, passive: true }],
     [document, 'scrollend', () => changed(), { capture: true }],
     [document, 'load', () => changed(), { capture: true }],
     [document, 'input', () => changed()],
@@ -879,7 +941,9 @@ const glass = (() => {
     [document, 'transitionend', () => changed()],
     [document, 'animationstart', () => changed(600)],
     [document, 'animationend', () => changed()],
+    [document, 'keydown', () => warm(), { passive: true }],
     [document, 'pointermove', e => {
+      warm();
       if (e.pointerType === 'touch' && !e.buttons) return;
       if (!calm.matches) light.target = (e.clientX / innerWidth - .5) * 80;
       const el = under(e.target);
@@ -898,7 +962,7 @@ const glass = (() => {
       if (p.el.matches('button, a, [data-glass-gives]')) p.swell.target = 1;
       wake();
     }, { passive: true }],
-    ...['pointerup', 'pointercancel', 'dragend'].map(name => [window, name, () => {
+    ...['pointerup', 'pointercancel', 'dragend'].map(name => [globalThis, name, () => {
       for (const layer of layers.values()) for (const p of layer.panes) { p.touch.target = 0; p.swell.target = 0; }
       wake();
     }]),
@@ -911,8 +975,9 @@ const glass = (() => {
     const real = list.filter(m => !own(m));
     if (!real.length) return;
     if (real.some(m => m.type === 'childList' || m.attributeName?.startsWith('data-glass'))) sought = true;
-    // What changes in a pane is no part of what others show.
+    // What changes in a pane is no part of what others show, and neither is the way of a lens.
     for (const m of real) {
+      if (m.attributeName === 'style' && m.target.dataset?.glass === 'lens') continue;
       const at = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       const mine = scenes.get(at?.closest('[data-glass]') ?? document.body);
       if (mine) mine.stale = true;
@@ -938,7 +1003,7 @@ const glass = (() => {
     for (const [target, name, work, options] of listeners) target.removeEventListener(name, work, options);
     watcher.disconnect();
     sizes.disconnect();
-    for (const layer of layers.values()) layer.gone();
+    for (const layer of layers.values()) layer.gone(scenes.values());
     layers.clear();
     renderer?.end();
     renderer = null;
@@ -957,11 +1022,26 @@ const glass = (() => {
     const near = above ? from.top + r / small : from.bottom - r / small;
     return [middle - r, middle + r, near - r, near + r, r];
   }
+  const around = (from, radius) => ({ box: middle(from, 0).slice(0, 4), radius: Math.min(radius, from.height / 2) });
   const source = (from, radius, drop) => {
     const [left, right] = bead(from, drop);
-    return { box: [from.left + from.width / 2, from.top + from.height / 2, from.width / 2, from.height / 2], radius: Math.min(radius, from.height / 2), above: drop.above, x: (left + right) / 2, wide: Math.max(26, (right - left) * .9) };
+    return { ...around(from, radius), mouth: [(left + right) / 2, from.top + from.height / 2], way: [0, drop.above ? -1 : 1], wide: Math.max(26, (right - left) * .9) };
   };
   const NECK = 46;
+  /** The drop in what one comes out of that flies: its middle, half of its width and height, its radius. */
+  function pearl(from, { x = from.left + from.width / 2, y = from.top + from.height / 2 }, small = 1) {
+    const r = Math.min(from.height / 2, from.width / 2, 17);
+    const within = (v, low, high) => Math.max(low + r, Math.min(v, high - r));
+    return [within(x, from.left, from.right), within(y, from.top, from.bottom), r * small, r * small, r * small];
+  }
+  /** `to` is the middle of the place that it flies to. */
+  const spring = (from, radius, drop, to) => {
+    const [x, y, r] = pearl(from, drop);
+    const far = Math.hypot(to[0] - x, to[1] - y);
+    return { ...around(from, radius), mouth: [x, y], way: far > 1 ? [(to[0] - x) / far, (to[1] - y) / far] : [0, 1], wide: Math.max(26, r * 1.8) };
+  };
+  const THREAD = 78;
+  const middle = (at, radius) => [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, radius];
 
   return {
     start: begin,
@@ -972,15 +1052,33 @@ const glass = (() => {
     get running() { return on; },
     /**
      * Lets a pane grow out of a place: a window out of its button. With `drop` it comes like water: a drop swells out
-     * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above }.
+     * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above } for what opens beside it.
+     * What opens somewhere else is a drop that flies there first, with { x, y }. Without `from` it spreads in its own middle.
      */
-    grow(el, from, { radius = from.height / 2, drop } = {}) {
+    grow(el, from, { radius = from ? from.height / 2 : 0, drop } = {}) {
       const p = pane(el);
+      p.settle();
       p.leaving = null;
       if (calm.matches || !on) return;
       p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
       sought = true;
-      if (drop) {
+      if (drop && drop.above === undefined) {
+        const at = el.getBoundingClientRect();
+        const to = middle(at, 0);
+        const start = from ? pearl(from, drop) : [to[0], to[1], 8, 8, 8];
+        p.flies = true;
+        p.path = start.map(v => new Spring(v));
+        for (const i of [0, 1]) p.path[i].tune(215, .88, .03);
+        p.path[2].tune(215, swing(at.width / 2), from ? .1 : 0); p.path[3].tune(215, swing(at.height / 2), from ? .1 : 0);
+        // It is round as long as it is small.
+        p.path[4].tune(190, 1, from ? .2 : .06).value = 400;
+        p.there.value = p.there.target = 1;
+        if (from) {
+          p.from = spring(from, radius, drop, to);
+          p.neck.value = THREAD; p.neck.tune(150, 1, .12).target = 0;
+          p.tail = start.slice(0, 2).map(v => new Spring(v).tune(250, 1, .055));
+        }
+      } else if (drop) {
         const at = el.getBoundingClientRect();
         const [wide, high] = [swing(at.width / 2), swing(at.height)];
         const near = [480, .62, .1], far = [250, high];
@@ -990,7 +1088,7 @@ const glass = (() => {
         p.path[2].tune(...(drop.above ? far : near)); p.path[3].tune(...(drop.above ? near : far));
         // It is round as long as it is small.
         p.path[4].tune(210, 1, .08).value = 90;
-        p.neck.value = NECK; p.neck.speed = 0; p.neck.tune(130, 1, .12).target = 0;
+        p.neck.value = NECK; p.neck.tune(130, 1, .12).target = 0;
         p.there.value = p.there.target = 1;
       } else {
         p.path = edges(from, radius).map(v => new Spring(v, 300, .78));
@@ -1001,12 +1099,29 @@ const glass = (() => {
       wake(60);
     },
     /** The way back. As a drop it reaches out, runs together and sinks in. The promise is kept when it is there. */
-    shrink(el, to, { radius = to.height / 2, drop } = {}) {
+    shrink(el, to, { radius = to ? to.height / 2 : 0, drop } = {}) {
       const p = pane(el);
       if (calm.matches || !on || !p.el.isConnected) return Promise.resolve();
       p.inner = el.querySelector(':scope > .inner, :scope > .dialog');
-      p.path ??= edges(el.getBoundingClientRect(), px(getComputedStyle(el).borderTopLeftRadius)).map(v => new Spring(v, 300, .78));
-      if (drop) {
+      const flies = drop && drop.above === undefined;
+      const at = el.getBoundingClientRect();
+      if (!p.path || p.flies !== flies) p.path = (flies ? middle : edges)(at, px(getComputedStyle(el).borderTopLeftRadius)).map(v => new Spring(v, 300, .78));
+      p.flies = flies;
+      if (flies) {
+        const own = middle(at, 0);
+        p.leaving = to ? pearl(to, drop, .6) : [own[0], own[1], 5, 5, 5];
+        for (const i of [0, 1]) p.path[i].tune(340, 1, .06);
+        for (const i of [2, 3]) p.path[i].tune(520, 1);
+        p.path[4].value = Math.max(p.path[4].value, 90);
+        p.path[4].tune(260, 1, .1);
+        if (to) {
+          p.from = spring(to, radius, drop, own);
+          p.neck.tune(260, 1, .1).target = THREAD;
+          p.tail = [p.path[0], p.path[1]].map(s => new Spring(s.value, 620, 1));
+          // It is there, and sinks in.
+          setTimeout(() => { if (p.leaving) { p.leaving = pearl(to, drop, .1); p.neck.tune(620, 1).target = 0; } }, 290);
+        } else p.there.tune(420, 1, .1).target = 0;
+      } else if (drop) {
         p.from = source(to, radius, drop);
         p.leaving = bead(to, drop, .55);
         const near = [620, 1], far = [400, 1, .03];
@@ -1019,12 +1134,15 @@ const glass = (() => {
         p.there.target = 0;
       }
       wake(60);
-      return new Promise(done => { setTimeout(done, drop ? 290 : 170); });
+      return new Promise(done => { setTimeout(done, flies && to ? 440 : drop ? 290 : 170); });
     },
     /** What a drop leaves or falls into trembles. Above 0 it becomes larger first. */
     ripple(el, by) {
       if (calm.matches || !on) return;
-      for (const one of el.matches('[data-glass]') ? [el] : el.querySelectorAll('[data-glass]')) if (panes.has(one)) panes.get(one).swell.speed += by;
+      const own = (el.matches('[data-glass]') ? [el] : [...el.querySelectorAll('[data-glass]')]).filter(one => panes.has(one));
+      for (const one of own) panes.get(one).swell.speed += by;
+      // A button of paper does it by a style.
+      if (!own.length && el.matches('button, .button')) el.animate(by < 0 ? { scale: [1, .95, 1.02, 1] } : { scale: [1, 1.07, .985, 1] }, { duration: 340, easing: 'ease-out' });
       wake(60);
     },
     /** Glass does not fade in: the light begins to bend. */
@@ -1044,73 +1162,6 @@ const glass = (() => {
     },
   };
 })();
-
-/*
- * What happens to the page behind a window. Nothing is laid over it. Every single thing on it loses its sharpness, one
- * after another from the place where the window comes from, and gets it back in the same order.
- */
-const SHARP = `${OUT}, .toasts`;
-const PIECES = 90;
-const paints = own => own.backgroundImage !== 'none' || own.boxShadow !== 'none' || parseFloat(own.borderTopWidth) > 0 && own.borderTopStyle !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(own.backgroundColor);
-
-/** The single things below `roots`: cards, headings, buttons, pictures. What is large is taken apart first. */
-function piecesOf(roots, known = new Map()) {
-  const all = innerWidth * innerHeight, found = [], open = [];
-  const add = el => {
-    if (known.has(el) || el.matches(SHARP) && !(el.open && roots.length === 1)) return;
-    const own = getComputedStyle(el), at = el.getBoundingClientRect();
-    if (own.display === 'none' || own.visibility === 'hidden') return;
-    open.push({ el, own, at, area: at.width * at.height });
-  };
-  const fixed = roots.flatMap(r => [...r.querySelectorAll('*')]).filter(el => !el.matches(SHARP) && getComputedStyle(el).position === 'fixed');
-  roots.forEach(add);
-  while (open.length) {
-    let most = 0;
-    for (let i = 1; i < open.length; i++) if (open[i].area > open[most].area) most = i;
-    const [one] = open.splice(most, 1), { el, own, at, area } = one;
-    const words = [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim());
-    // A filter would tie what is fixed to the window to this element instead.
-    const ties = fixed.some(f => f !== el && el.contains(f));
-    const whole = words || !el.children.length || el instanceof SVGElement || /^(TABLE|SELECT|CANVAS|VIDEO|IFRAME)$/.test(el.tagName) || el.matches('[data-glass], .well');
-    const splits = own.display === 'contents' || ties || !whole && (area > all * (paints(own) ? .5 : .02) || !area) && found.length + open.length + el.children.length <= PIECES;
-    if (splits) [...el.children].forEach(add);
-    else if (area) found.push({ el, at });
-  }
-  return found;
-}
-
-/** Softens everything below `roots`. `from` is a place { x, y }. Gives back a function that lets it all become sharp again. */
-function soften(roots, { x = innerWidth / 2, y = innerHeight / 2 } = {}) {
-  if (matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches) return () => {};
-  const soft = `blur(${getComputedStyle(document.documentElement).getPropertyValue('--glass-blur-veil').trim() || '14px'})`;
-  const known = new Map();
-  const seen = at => at.bottom > 0 && at.top < innerHeight && at.right > 0 && at.left < innerWidth;
-  const take = later => {
-    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    for (const { el, at } of piecesOf(roots(), known)) {
-      const off = Math.hypot(Math.max(at.left - x, 0, x - at.right), Math.max(at.top - y, 0, y - at.bottom)) / far;
-      const run = el.animate([{ filter: 'blur(0px)' }, { filter: soft }], { duration: 300, delay: off * 190, easing: 'cubic-bezier(.3, .1, .3, 1)', fill: 'both' });
-      if (!later || calm.matches || !seen(at)) run.finish();
-      known.set(el, { run, off });
-    }
-  };
-  take(true);
-  // What comes to the page in the meantime is soft from the start.
-  let turn = 0;
-  const watch = new MutationObserver(() => { turn ||= requestAnimationFrame(() => { turn = 0; for (const el of known.keys()) if (!el.isConnected) known.delete(el); take(false); }); });
-  for (const root of roots()) watch.observe(root, { childList: true, subtree: true });
-  return () => {
-    watch.disconnect();
-    cancelAnimationFrame(turn);
-    for (const [el, { run, off }] of known) {
-      if (calm.matches || !seen(el.getBoundingClientRect())) { run.cancel(); continue; }
-      const now = getComputedStyle(el).filter;
-      run.cancel();
-      el.animate([{ filter: now === 'none' ? soft : now }, { filter: 'blur(0px)' }], { duration: 340, delay: off * 190, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' });
-    }
-    known.clear();
-  };
-}
 
 /*
  * The pieces of the page. Each is a function that gives back an element, with the classes that the web client of
@@ -1181,7 +1232,7 @@ const Toolbar = (...buttons) => h('div.row.toolbar', { 'data-glass-group': true,
 
 /** The bar at the top: a pane for the name, one for the menu, one for what belongs to the person. */
 function TopBar({ mark, name, items, current, tools = [], onpick }) {
-  const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); onpick(value); }) }, label));
+  const links = items.map(([value, label]) => h('a', { href: `#${value}`, 'aria-current': value === current ? 'page' : null, onclick: onpick && (e => { e.preventDefault(); links.forEach(link => link.toggleAttribute('aria-current', false)); e.currentTarget.setAttribute('aria-current', 'page'); onpick(value); }) }, label));
   return h('div.frame', h('div.edge', { 'data-edge': 'top' }), h('header.top',
     h('a.logo', { href: '#', 'data-glass': true }, name ? [mark, h('span', name)] : Logo()),
     h('nav', { 'data-glass': true, 'aria-label': '메뉴' }, links),
@@ -1257,7 +1308,7 @@ function beside(box, from) {
  * A pane beside the element that has opened it: below or above it, where there is room. It comes out of it like a drop
  * that spreads, and runs back into it. Without `width` it is as wide as its content, and not narrower than the anchor. `back` gets the focus after Escape.
  */
-function popover(anchor, content, { width, back = anchor, onclose } = {}) {
+function popover(anchor, content, { width, back = anchor, held = false, onclose } = {}) {
   // One is open at a time. Only what the anchor itself stands in stays.
   for (const { box, close } of [...opened]) if (!box.contains(anchor)) close();
   const from = anchor.getBoundingClientRect();
@@ -1282,7 +1333,9 @@ function popover(anchor, content, { width, back = anchor, onclose } = {}) {
   const key = e => { if (e.key === 'Escape' && opened.at(-1)?.box === box) { e.preventDefault(); e.stopPropagation(); close(); } };
   // The page has moved away below it.
   const moved = e => { if (!(e.target instanceof Node && box.contains(e.target))) close(); };
-  const heard = [[document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
+  // Pressed again, the anchor closes it. Its own click would open it anew. The list of a field does this itself.
+  const again = e => { if (!held && anchor.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  const heard = [[document, 'click', again], [document, 'pointerdown', outside], [document, 'keydown', key], [document, 'scroll', moved], [window, 'resize', moved]];
   for (const [target, name, work] of heard) target.addEventListener(name, work, true);
   let done = false;
   async function close() {
@@ -1360,7 +1413,7 @@ function unfold(select) {
   list.addEventListener('pointerup', e => { if (!e.button) choose(e.target.closest('[role=option]')); });
   // Assistive technology presses without a pointer.
   list.addEventListener('click', e => choose(e.target.closest('[role=option]')));
-  const close = popover(anchor, list, { back: select, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
+  const close = popover(anchor, list, { back: select, held: true, onclose: () => { unfolded.delete(select); if (!stays) delete anchor.dataset.held; } });
   unfolded.set(select, close);
   // The field stays glass while its list is open, although the focus is in the list.
   if (anchor !== select) anchor.dataset.held = '';
@@ -1447,8 +1500,12 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     if (done) return;
     done = true;
     node.classList.remove('open');
-    sharpen();
-    await (from?.isConnected ? glass.shrink(node, from.getBoundingClientRect()) : glass.vanish(node));
+    if (!flows) { if (!calm.matches) await new Promise(ready => { setTimeout(ready, 160); }); }
+    else if (from?.isConnected) {
+      const work = glass.shrink(node, from.getBoundingClientRect(), { radius, drop });
+      setTimeout(() => { if (from.isConnected) glass.ripple(from, 44); }, 330);
+      await work;
+    } else await glass.shrink(node, null, { drop: {} });
     node.close(); node.remove(); onclose?.(); back?.focus?.();
   };
   const node = sheet(title, content, close, wide);
@@ -1457,20 +1514,27 @@ function Dialog(title, content, { wide = false, keep = false, from, onclose } = 
     const at = node.getBoundingClientRect();
     if (!keep && e.target === node && (e.clientX < at.left || e.clientX > at.right || e.clientY < at.top || e.clientY > at.bottom)) close();
   });
-  // A window above a window softens that one. The page below it is soft already.
-  const under = [...document.querySelectorAll('dialog[open]')].pop();
   const start = (from ?? node).getBoundingClientRect();
   document.body.append(node);
   node.showModal();
-  const sharpen = soften(() => (under ? [under] : [...document.body.children]), from ? { x: start.left + start.width / 2, y: start.top + start.height / 2 } : undefined);
   // Somebody who opens a form wants to write, not to close it.
   [...node.querySelectorAll(WRITES)].find(el => !el.disabled && el.offsetParent)?.focus({ preventScroll: true });
-  if (from) glass.grow(node, from.getBoundingClientRect()); else glass.appear(node);
+  // It comes out of the button like a drop, flies to its place and spreads there.
+  const flows = glass.running && !calm.matches;
+  const fresh = from && performance.now() - pressed.at < 700 && pressed.x >= start.left && pressed.x <= start.right && pressed.y >= start.top && pressed.y <= start.bottom;
+  const drop = fresh ? { x: pressed.x, y: pressed.y } : {};
+  const radius = from && px(getComputedStyle(from).borderTopLeftRadius);
+  if (flows) { glass.grow(node, from ? start : null, { radius, drop }); if (from) glass.ripple(from, -26); }
+  else {
+    const at = node.getBoundingClientRect();
+    node.style.setProperty('--at-x', `${(from ? start.left + start.width / 2 : at.left + at.width / 2) - at.left}px`);
+    node.style.setProperty('--at-y', `${(from ? start.top + start.height / 2 : at.top + at.height / 2) - at.top}px`);
+    node.classList.add('spreads');
+  }
   requestAnimationFrame(() => node.classList.add('open'));
   return close;
 }
 Dialog.sheet = sheet;
-Dialog.soften = soften;
 /** Asks before something that cannot be undone, or that others notice. */
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });
@@ -1613,6 +1677,157 @@ function Table(columns, rows, { onrow, empty = '아직 없습니다.' } = {}) {
     h('tbody', rows.map(row => h(`tr${onrow ? '.link' : ''}`, { tabIndex: onrow ? 0 : undefined, onclick: onrow && (e => { if (!e.target.closest('button, a, input')) onrow(row); }), onkeydown: onrow && (e => { if (e.key === 'Enter') onrow(row); }) },
       columns.map(c => h(`td${c.right ? '.right' : ''}`, c.cell(row))))))));
 }
+
+// The mark of what is open in a row of tabs. At rest it is flat. When a tab is pressed the mark becomes a drop of glass over
+// the words, runs to that tab, and lies down flat again. One listener does it for every row of the page, also for a row
+// that is drawn anew by the press.
+
+const glide = (() => {
+  const ROWS = '.tabs:not(.floats), .inside, .top nav, nav.side';
+  const TABS = 'a[href], [role=tab]';
+  const OPEN = '[aria-current]:not([aria-current=false]), [aria-selected=true]';
+  /** How far the glass stands out over the flat mark. */
+  const OVER = [3, 5];
+  /** The one that is on its way. */
+  let now = null;
+
+  const words = row => [...row.querySelectorAll(TABS)].map(tab => tab.textContent).join('|');
+  const edges = ({ left, right, top, bottom }, over = 0) => [left - OVER[0] * over, right + OVER[0] * over, top - OVER[1] * over, bottom + OVER[1] * over];
+
+  class Glide {
+    constructor(row, tab) {
+      this.row = row;
+      this.words = words(row);
+      this.place = row.getBoundingClientRect();
+      this.tab = tab;
+      this.host = row.closest('[data-glass]') ?? document.body;
+      const from = (row.querySelector(OPEN) ?? tab).getBoundingClientRect();
+      this.springs = edges(from).map(v => new Spring(v));
+      this.last = tab.getBoundingClientRect();
+      this.lens = document.createElement('i');
+      this.lens.className = 'glide';
+      this.lens.setAttribute('aria-hidden', 'true');
+      this.lens.dataset.glass = 'lens';
+      this.lens.dataset.held = '';
+      this.lens.style.borderRadius = getComputedStyle(tab).borderTopLeftRadius;
+      this.host.append(this.lens);
+      const zero = this.lens.getBoundingClientRect();
+      this.zero = [zero.left, zero.top];
+      // A row that is filled anew takes the glass out with the old tabs.
+      this.watch = new MutationObserver(() => { if (!this.lens.isConnected && this.host.isConnected) this.host.append(this.lens); });
+      this.watch.observe(this.host, { childList: true });
+      row.dataset.glides = '';
+      this.down = true;
+      this.free = Infinity;
+      this.before = performance.now();
+      this.draw();
+      this.step = this.step.bind(this);
+      requestAnimationFrame(this.step);
+    }
+
+    /** The row, or the one that has taken its place. */
+    stand() {
+      if (this.row.isConnected) return this.row;
+      const next = [...document.querySelectorAll(ROWS)].find(row => row.getClientRects().length && words(row) === this.words && Math.abs(row.getBoundingClientRect().top - this.place.top) < 80);
+      if (next) { this.row = next; if (!this.done) next.dataset.glides = ''; }
+      return next;
+    }
+
+    /** Where it has to go: to the tab that is pressed, and later to what is open. */
+    goal(t) {
+      const row = this.stand();
+      if (!row) return this.last;
+      const open = row.querySelector(OPEN);
+      const to = (this.down || t < this.free + 260) && this.tab.isConnected ? this.tab : open;
+      if (to?.getClientRects().length) this.last = to.getBoundingClientRect();
+      return this.last;
+    }
+
+    step(t) {
+      if (now !== this && !this.done) { this.end(); return; }
+      const dt = Math.min(.034, Math.max(.001, (t - this.before) / 1000));
+      this.before = t;
+      const to = edges(this.goal(t), this.done ? 0 : 1);
+      // The edge that goes first is the faster one, so that the drop becomes long on its way.
+      const right = to[0] + to[1] > this.springs[0].value + this.springs[1].value;
+      [right ? 190 : 420, right ? 420 : 190, 420, 420].forEach((stiff, i) => { this.springs[i].tune(stiff, .82).target = to[i]; });
+      for (const s of this.springs) s.step(dt);
+      this.draw();
+      const there = this.springs.every(s => Math.abs(s.value - s.target) < .6 && Math.abs(s.speed) < 12);
+      if (!this.done && !this.down && there && t > this.free + 120) this.lie(t);
+      if (this.done && t > this.done + 340) { this.end(); return; }
+      requestAnimationFrame(this.step);
+    }
+
+    draw() {
+      const [left, right, top, bottom] = this.springs.map(s => s.value);
+      Object.assign(this.lens.style, { left: `${left - this.zero[0]}px`, top: `${top - this.zero[1]}px`, width: `${Math.max(1, right - left)}px`, height: `${Math.max(1, bottom - top)}px` });
+    }
+
+    /** It is flat again: the row shows its own mark. */
+    lie(t) {
+      this.done = t;
+      delete this.lens.dataset.held;
+      delete this.row.dataset.glides;
+    }
+
+    end() {
+      this.watch.disconnect();
+      this.lens.remove();
+      delete this.row.dataset.glides;
+      if (now === this) now = null;
+    }
+
+    go() { this.down = false; this.free = performance.now(); }
+  }
+
+  const tabOf = e => {
+    const tab = e.target instanceof Element && e.target.closest(TABS);
+    const row = tab && tab.closest(ROWS);
+    return row && !tab.matches(':disabled, [aria-disabled=true]') && tab.getClientRects().length ? { tab, row } : null;
+  };
+
+  function start() {
+    document.addEventListener('pointerdown', e => {
+      const at = !e.button && !calm.matches && tabOf(e);
+      if (!at) return;
+      now?.end();
+      now = new Glide(at.row, at.tab);
+    }, true);
+    document.addEventListener('pointerup', e => {
+      if (!now?.down) return;
+      now.go();
+      // Let go beside it, nothing has been chosen.
+      if (!now.tab.contains(document.elementFromPoint(e.clientX, e.clientY))) now.free = -Infinity;
+    }, true);
+    document.addEventListener('pointercancel', () => { if (now?.down) { now.go(); now.free = -Infinity; } }, true);
+    // A key presses without a pointer.
+    document.addEventListener('click', e => {
+      const at = !e.detail && !now && !calm.matches && tabOf(e);
+      if (at) { now = new Glide(at.row, at.tab); now.go(); }
+    }, true);
+  }
+  return { start };
+})();
+
+// What stands where something is still on its way
+
+const blank = (width, height) => h('i.blank', { style: { width: typeof width === 'number' ? `${width}px` : width, ...(height && { height: `${height}px` }) } });
+/** A chart that nobody knows yet: the shape of a hill, without a number. */
+const hill = () => svg('svg', { class: 'blank hill', viewBox: '0 0 100 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('path', { d: 'M0 31C9 27 13 29 21 22S36 9 45 14S60 30 70 21S88 5 100 8V40H0Z' }));
+const SHAPES_OF = {
+  lines: () => ['94%', '100%', '62%'].map(w => blank(w)),
+  rows: () => [38, 27, 44, 31].map(w => h('div.blank-row', blank(`${w}%`), blank('12%'), blank('8%'))),
+  chart: () => [hill(), h('div.blank-row', blank(54, 9), blank(70, 9))],
+  page: () => [h('div.blank-row', blank(210, 26), blank(96, 30)),
+    h('div.blank-cards', ['chart', 'chart'].map(kind => h('div.card', blank(120, 14), SHAPES_OF[kind]()))), h('div.card', SHAPES_OF.rows())],
+};
+
+/** The place of something that is on its way: blanks of paper in its shape, which blur and come into focus in turn. */
+const Skeleton = (kind = 'rows', { words = '불러오는 중…' } = {}) => h(`div.skeleton.${kind}`, h('span.sr', words), SHAPES_OF[kind]());
+
+/** For a short wait without a shape: the reason, which blurs and comes into focus in turn. */
+const Loading = (words = '불러오는 중…') => h('p.loading', { role: 'status' }, h('span', words));
 
 /*
  * Charts are print on paper, never glass. The shapes, distances and words follow the web client of indexing dog.
@@ -1817,13 +2032,14 @@ const theme = {
 };
 
 window.IndexingDog = {
-  glass, theme, h, svg, num, percent, popover, hue,
+  glass, glide, theme, h, svg, num, percent, popover, hue,
   Button, ThemeSwitch, Toolbar, TopBar, Tabs, Menu, Picker, Dialog, Confirm, Toast, Tooltip, Switch, Slider, Composer, SelectionBar, SideNav,
-  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Logo, Greeting, Card, Tile, Table, Details, Code, Empty,
+  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Logo, Greeting, Card, Tile, Table, Details, Code, Empty, Skeleton, Loading,
   Chart, Legend, Hero, Ranks, Shares, Funnel, Retention, Calendar, Interval, Meter,
 };
 if (!('glassOff' in document.documentElement.dataset)) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', glass.start); else glass.start();
+  glide.start();
 }
 
 })();

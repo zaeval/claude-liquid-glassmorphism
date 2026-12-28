@@ -24,7 +24,7 @@
   above(open, { left: '36px', bottom: '32px' });
   const shown = D.Dialog.sheet('대시보드에 넣기', content, () => {});
   shown.setAttribute('open', ''); shown.classList.add('open');
-  D.Dialog.soften(() => [root.querySelector('.board')]);
+  root.querySelector('.board').style.filter = 'blur(var(--glass-blur-veil))';
   above(shown, { position: 'absolute', margin: 0, width: 'min(420px, 100% - 24px)', left: '50%', transform: 'translateX(-50%)', top: '40px' });
 </script>
 </body>

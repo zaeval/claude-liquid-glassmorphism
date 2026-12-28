@@ -7,10 +7,17 @@
  *
  * Glass never shows other glass. An element with data-glass and everything in it stays out of the list, unless the
  * list belongs to that element.
+ *
+ * Asking the browser for a style is what takes the time. So the list holds only what lies near the glass, as far as one can
+ * scroll before it is made again.
  */
 const OUT = 'dialog, [popover], .glass-canvas, .sr, script, style, template, noscript, head, option';
 const SHAPES = 'path, rect, circle, ellipse, line, polyline, polygon, text';
 const px = v => parseFloat(v) || 0;
+/** How far around the glass the list reaches, in pixels. */
+const REACH = 400;
+/** So many milliseconds a list holds at least, while the page goes on changing. */
+const HOLDS = 140;
 
 /**
  * Calls `work` in the next frame after the size of `el` has changed. Work that changes the size again inside the observer
@@ -49,12 +56,33 @@ class Scene {
     this.stale = true;
     this.turn = 0;
     this.live = false;
+    this.frames = [];
+    /** The place of each layer that shows this scene, as [left, top, right, bottom] in the window. */
+    this.needs = new Map();
+    this.bands = [];
+    this.at = -Infinity;
   }
 
-  /** Reads the elements again, if something has changed. */
-  read() {
-    if (!this.stale) return;
+  /** Whether the list still holds everything around a place of the window. */
+  covers([left, top, right, bottom]) {
+    const [page, ...inner] = this.frames;
+    if (!page) return false;
+    const dx = page.el.scrollLeft - page.x, dy = page.el.scrollTop - page.y;
+    return this.bands.some(b => left + dx >= b[0] && top + dy >= b[1] && right + dx <= b[2] && bottom + dy <= b[3])
+      && inner.every(f => Math.abs(f.el.scrollLeft - f.x) < REACH / 2 && Math.abs(f.el.scrollTop - f.y) < REACH / 2);
+  }
+
+  near(at) { return this.bands.some(b => at.right >= b[0] && at.bottom >= b[1] && at.left <= b[2] && at.top <= b[3]); }
+
+  /** Reads the elements again, if something has changed. Says how many milliseconds later it has to be asked again, or 0. */
+  read(host, need, now = performance.now()) {
+    this.needs.set(host, need);
+    const enough = this.covers(need);
+    if (!this.stale && enough) return 0;
+    if (enough && now - this.at < HOLDS) return HOLDS - (now - this.at);
     this.stale = false;
+    this.at = now;
+    this.bands = [...this.needs.values()].map(([left, top, right, bottom]) => [left - REACH, top - REACH, right + REACH, bottom + REACH]);
     this.turn++;
     this.items = [];
     this.live = false;
@@ -65,7 +93,8 @@ class Scene {
     // The ground of glass in glass is the body of the outer one, without what shows through it.
     this.ground = own ? getComputedStyle(this.root).getPropertyValue('--glass-solid').trim()
       : [document.body, document.documentElement].map(n => getComputedStyle(n).backgroundColor).find(seen) ?? this.unpainted();
-    this.children(this.root, base, null, 1);
+    this.children(this.root, base, null, 1, getComputedStyle(this.root));
+    return 0;
   }
 
   /** The ground of a page without a colour of its own, such as a frame that shows what lies under it: white, or the desk when that is dark. */
@@ -81,12 +110,12 @@ class Scene {
     return made;
   }
 
-  children(el, frame, clip, alpha) {
+  children(el, frame, clip, alpha, style) {
     for (const node of el.childNodes) {
-      if (node.nodeType === 3) this.text(node, el, frame, clip, alpha);
+      if (node.nodeType === 3) this.text(node, el, frame, clip, alpha, style);
       else if (node.nodeType === 1) this.element(node, frame, clip, alpha);
     }
-    if (el.shadowRoot) this.children(el.shadowRoot, frame, clip, alpha);
+    if (el.shadowRoot) this.children(el.shadowRoot, frame, clip, alpha, style);
   }
 
   element(el, frame, clip, alpha) {
@@ -101,11 +130,12 @@ class Scene {
       for (const item of this.items.slice(from)) item.owner = el;
       return;
     }
+    const at = el.getBoundingClientRect();
+    if (at.width && at.height && !this.near(at)) return;
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden') return;
     alpha *= Number(style.opacity);
     if (!alpha) return;
-    const at = el.getBoundingClientRect();
     const add = item => this.items.push({ x: at.left, y: at.top, w: at.width, h: at.height, frame, clip, alpha, ...item });
     if (el.dataset.edge) add({ kind: 'edge', fill: style.getPropertyValue('--desk').trim() || '#fff', to: el.dataset.edge });
     else if (style.display !== 'contents' && at.width && at.height) this.box(style, add);
@@ -121,26 +151,26 @@ class Scene {
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
       const mine = { x: at.left, y: at.top, w: at.width, h: at.height, frame, up: clip };
       const moves = el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
-      this.children(el, moves ? this.frame(el, frame) : frame, mine, alpha);
+      this.children(el, moves ? this.frame(el, frame) : frame, mine, alpha, style);
       return;
     }
-    this.children(el, frame, clip, alpha);
+    this.children(el, frame, clip, alpha, style);
   }
 
   box(style, add) {
+    const fill = seen(style.backgroundColor) ? style.backgroundColor : null;
+    if (style.borderWidth === '0px') { if (fill) add({ kind: 'box', fill, lines: null, radius: px(style.borderTopLeftRadius), round: style.borderTopLeftRadius.endsWith('%') }); return; }
     const sides = ['Top', 'Right', 'Bottom', 'Left'].map(side => ({
       width: style[`border${side}Style`] === 'none' ? 0 : px(style[`border${side}Width`]),
       color: style[`border${side}Color`], dashed: style[`border${side}Style`] === 'dashed',
     }));
     const lines = sides.some(s => s.width && seen(s.color)) ? sides : null;
-    const fill = seen(style.backgroundColor) ? style.backgroundColor : null;
     if (fill || lines) add({ kind: 'box', fill, lines, radius: px(style.borderTopLeftRadius), round: style.borderTopLeftRadius.endsWith('%') });
   }
 
-  text(node, el, frame, clip, alpha) {
+  text(node, el, frame, clip, alpha, style) {
     const all = node.data;
     if (!/\S/.test(all)) return;
-    const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || !seen(style.color)) return;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -178,14 +208,17 @@ class Scene {
   }
 
   drawing(root, frame, clip, alpha) {
+    // How strong the groups are in which the shapes stand.
+    const strong = new Map([[root, alpha]]);
+    const strength = n => { if (!strong.has(n)) strong.set(n, Number(getComputedStyle(n).opacity) * strength(n.parentNode)); return strong.get(n); };
     for (const el of root.querySelectorAll(SHAPES)) {
+      const at = el.getBoundingClientRect();
+      if (!this.near(at)) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
-      const at = el.getBoundingClientRect();
       const m = el.getScreenCTM();
       if (!m) continue;
-      let faint = alpha;
-      for (let n = el; n && n !== root; n = n.parentNode) faint *= Number(getComputedStyle(n).opacity);
+      const faint = Number(style.opacity) * strength(el.parentNode);
       const wide = px(style.strokeWidth);
       const item = {
         kind: 'shape', x: at.left - wide, y: at.top - wide, w: at.width + wide * 2, h: at.height + wide * 2, frame, clip, alpha: faint, m,
