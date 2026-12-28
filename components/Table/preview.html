@@ -1,0 +1,24 @@
+<!-- @dsCard group="Paper" height=384 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Table</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 384px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const flags = [['dawn-notice', '실험 "새벽 배송 안내 위치"의 플래그', '여러 값', false, '1시간 전'], ['pay-button', '실험 "결제 버튼 문구"의 플래그', '여러 값', true, '1시간 전'],
+    ['old-cart', '예전 장바구니', '켬/끔', false, '어제'], ['winter-banner', '겨울 배너 문구', '여러 값', true, '3일 전'], ['new-checkout', '새 결제 화면', '켬/끔', true, '3일 전']];
+  const table = D.Table([{ label: '키', cell: r => [h('b', r[0]), h('small', r[1])] }, { label: '종류', cell: r => r[2] }, { label: '상태', cell: r => D.Badge(r[3] ? '켜짐' : '꺼짐', r[3] && 'on') }, { label: '바뀐 때', right: true, cell: r => r[4] }], flags, { onrow: () => {} });
+
+  root.append(table);
+</script>
+</body>
+</html>

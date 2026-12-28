@@ -1,0 +1,26 @@
+<!-- @dsCard group="Overlays" height=300 subtitle="press the button on the left" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Menu</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 300px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+
+  const tile = D.Tile('방문과 주문', '전체 횟수 · 최근 14일', D.Chart({ labels: days, open: true, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '주문 완료', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }] }), { wide: 1, high: 4 });
+  root.append(h('div.board', { style: { 'grid-template-columns': '1fr' } }, tile));
+  const more = D.Button('열어 보기 ···', { floats: true, onclick: () => D.Menu(more, [{ label: '이름 바꾸기' }, { label: '대시보드에 넣기' }, { label: '복제' }, { group: '알림' }, { label: '매일 아침 받기', chosen: true }, { label: '지우기', danger: true }]) });
+  above(more, { left: '100px', top: '90px' });
+  above(h('div.popover.open', { 'data-glass': true, 'data-glass-size': 'lg', style: { width: '200px' } }, h('div.inner', D.Menu.entries([{ label: '이름 바꾸기' }, { label: '대시보드에 넣기' }, { label: '복제' }, { group: '알림' }, { label: '매일 아침 받기', chosen: true }, { label: '지우기', danger: true }]))), { position: 'absolute', right: '170px', top: '28px' });
+</script>
+</body>
+</html>

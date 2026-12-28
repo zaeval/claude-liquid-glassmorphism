@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>indexing dog design system</title>
+<link rel="icon" href="assets/Logos/indexing-dog.svg">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components/bundle.css">
+<style>
+  .page { max-width: 1240px; margin: 0 auto; padding: 0 32px 40px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+  .page > * { margin-top: 16px; }
+  .talk { max-width: 760px; margin: 32px auto 0; }
+  @media (max-width: 760px) { .page { padding-inline: 14px; } .three, .form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="components/bundle.js"></script>
+<script>
+  const D = IndexingDog, { h } = D;
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+  const visits = [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705];
+  const orders = [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190];
+  const rows = [['네이버 브랜드검색 광고', 2123], ['카카오톡 채널', 1739], ['구글 검색', 1259], ['인스타그램 릴스', 881], ['직접 방문', 646], ['유튜브 쇼츠', 449]].map(([name, value]) => ({ name, value }));
+  const invite = from => D.Dialog('구성원 초대', close => h('div.stack',
+    D.Field('메일', D.Input({ type: 'email', placeholder: 'mina@example.com', clear: true }), '여기에 쓰면 칸이 유리가 됩니다.'),
+    D.Field('할 수 있는 일', D.Select(1, [[1, '보기만'], [2, '고치기'], [3, '모두']])),
+    h('div.row.end', D.Button('취소', { onclick: close }), D.Button('초대', { kind: 'primary', onclick: () => { close(); D.Toast('초대 메일을 보냈습니다', { offer: { label: '되돌리기', run() {} } }); } }))), { from });
+  const look = D.Button('어둡게', { floats: true, onclick: () => { const dark = D.theme.now === 'light'; D.theme.choose(dark ? 'dark' : 'light'); look.textContent = dark ? '밝게' : '어둡게'; } });
+  const project = D.Button('온빵 쇼핑몰 ▾', { floats: true, onclick: () => D.Menu(project, [{ group: '프로젝트' }, { label: '온빵 쇼핑몰', chosen: true }, { label: '온빵 앱' }, { group: '계정' }, { label: '구성원 초대', run: () => invite(project) }, { label: '로그아웃', danger: true }]) });
+  const more = button => D.Menu(button, [{ label: '이름 바꾸기' }, { label: '크게 보기' }, { label: '지우기', danger: true, run: () => D.Confirm('이 타일을 지울까요?', '대시보드에서만 사라지고 인사이트는 남습니다.', '지우기', () => D.Toast('지웠습니다'), { from: button }) }]);
+  const add = D.Button('초대', { floats: true, onclick: () => invite(add) });
+
+  document.body.append(
+    D.TopBar({ name: 'indexing dog', current: 'a', items: [['a', '분석'], ['b', '활동'], ['c', '메시지'], ['d', '제품'], ['e', '데이터']], tools: [look, project] }),
+    h('main.page',
+      D.Greeting('좋은 아침이에요', '어제는 705명이 다녀갔고 주문은 190건입니다. 지난주 같은 날보다 28% 많습니다.', { tone: 'sand', tools: [D.Button('아침 대시보드', { floats: true, kind: 'primary' }), add] }),
+      h('div.three',
+        D.Card.on('clay', '새로 나온 것', h('p', '세션 녹화를 대시보드에 넣을 수 있습니다.')),
+        D.Card.on('sage', '연결됨', h('p', '첫 이벤트가 12분 전에 도착했습니다.')),
+        D.Card.on('sky', '알아 두기', h('p', '오늘의 값은 자정까지 자랍니다. 그래서 점선입니다.'))),
+      h('div.board',
+        D.Tile('방문과 주문', '전체 횟수 · 최근 14일', D.Chart({ labels: days, open: true, series: [{ name: '방문', data: visits }, { name: '주문', data: orders }] }), { wide: 7, high: 5, onmore: more }),
+        D.Tile('유입 경로', '전체 횟수 · 최근 14일', D.Ranks(rows), { wide: 5, high: 5, onmore: more }),
+        D.Tile('첫 방문에서 주문까지', '최근 30일', D.Funnel([{ name: '첫 방문', count: 4820 }, { name: '장바구니', count: 1610 }, { name: '주문 완료', count: 612 }]), { wide: 6, high: 4 }),
+        D.Tile('요금제', '지난달 매출', D.Shares([{ name: '무료', value: 5530 }, { name: '빵 구독', value: 2234 }, { name: '가게', value: 911 }]), { wide: 6, high: 4 })),
+      D.Card('쓰는 동안 유리가 되는 입력칸', h('div.form',
+        D.Field('이름', h('input', { value: '방문과 결제' })),
+        D.Field('검색', D.Input({ type: 'search', placeholder: '키·이름 검색', value: '결제', clear: true })),
+        D.Field('초대할 사람', D.Input({ value: 'mina@example.com', autocomplete: 'off', pieces: [D.Button('보기만'), D.Button('초대', { kind: 'primary' })] })),
+        D.Field('간격', D.Select(1, [[1, '일별'], [2, '주별']])),
+        h('div.stack', D.Switch(true, '플래그 켜기'), D.Checkbox(true, '이전 기간과 비교')),
+        D.Slider(40, { name: '적용할 사용자' }))),
+      h('div.talk', D.Composer({ hint: '무엇이 궁금한가요?', tools: [D.Select(1, [[1, '자동'], [2, 'SQL']], null, { 'aria-label': '방식' })], onsend: text => D.Toast(`물어봤습니다: ${text}`) }))));
+</script>
+</body>
+</html>

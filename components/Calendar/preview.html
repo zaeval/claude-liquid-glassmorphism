@@ -1,0 +1,21 @@
+<!-- @dsCard group="Charts" height=236 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Calendar</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 236px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const start = new Date(2026, 5, 28);
+  root.append(D.Calendar(Array.from({ length: 184 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return { name: `${d.getMonth() + 1}월 ${d.getDate()}일`, value: Math.round(320 + 240 * Math.sin(i / 17) + (i * 7919 % 97) * 2 - (d.getDay() % 6 ? 0 : 160)) }; }).map(d => ({ ...d, value: Math.max(0, d.value) }))));
+</script>
+</body>
+</html>

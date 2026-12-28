@@ -1,0 +1,20 @@
+<!-- @dsCard group="Controls" height=74 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Checkbox</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 74px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(h('div.row', { style: { gap: '28px' } }, D.Checkbox(true, '이전 기간과 비교'), D.Checkbox(false, '내부 사용자 제외'), D.Checkbox(true, '바꿀 수 없음', null, { disabled: true })));
+</script>
+</body>
+</html>

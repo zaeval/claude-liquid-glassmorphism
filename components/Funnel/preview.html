@@ -1,0 +1,20 @@
+<!-- @dsCard group="Charts" height=288 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Funnel</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 288px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(D.Funnel([{ name: '첫 방문', count: 4820 }, { name: '상품 보기', count: 3104 }, { name: '장바구니 담기', count: 1288 }, { name: '주문 완료', count: 612 }]));
+</script>
+</body>
+</html>

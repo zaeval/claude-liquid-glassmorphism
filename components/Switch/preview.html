@@ -1,0 +1,22 @@
+<!-- @dsCard group="Controls" height=96 subtitle="hold a knob" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Switch</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 96px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const shown = D.Switch(true, '잡고 있을 때', null);
+  shown.querySelector('.knob').dataset.held = '';
+  root.append(h('div.row', { style: { gap: '36px' } }, D.Switch(true, '플래그 켜기'), D.Switch(false, '내부 사용자 제외'), D.Switch(false, '바꿀 수 없음', null, { disabled: true }), shown));
+</script>
+</body>
+</html>

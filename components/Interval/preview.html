@@ -1,0 +1,21 @@
+<!-- @dsCard group="Charts" height=212 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Interval</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 212px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const rows = [['장바구니 담기', [-1.2, 3.4], 1.1, false, '+1.1%'], ['주문 완료', [1.8, 7.6], 4.7, true, '+4.7%'], ['환불', [-6.1, -.9], -3.5, true, '−3.5%']];
+  root.append(D.Table([{ label: '지표', cell: r => r[0] }, { label: '차이의 범위', cell: r => D.Interval(r[1], 8, { at: r[2], sure: r[3] }) }, { label: '차이', right: true, cell: r => r[4] }, { label: '', right: true, cell: r => (r[3] ? '확실함' : '아직 모름') }], rows));
+</script>
+</body>
+</html>

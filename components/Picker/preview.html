@@ -1,0 +1,28 @@
+<!-- @dsCard group="Overlays" height=330 subtitle="press the button on the left" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Picker</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 330px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const flags = [['dawn-notice', '실험 "새벽 배송 안내 위치"의 플래그', '여러 값', false, '1시간 전'], ['pay-button', '실험 "결제 버튼 문구"의 플래그', '여러 값', true, '1시간 전'],
+    ['old-cart', '예전 장바구니', '켬/끔', false, '어제'], ['winter-banner', '겨울 배너 문구', '여러 값', true, '3일 전'], ['new-checkout', '새 결제 화면', '켬/끔', true, '3일 전']];
+  const table = D.Table([{ label: '키', cell: r => [h('b', r[0]), h('small', r[1])] }, { label: '종류', cell: r => r[2] }, { label: '상태', cell: r => D.Badge(r[3] ? '켜짐' : '꺼짐', r[3] && 'on') }, { label: '바뀐 때', right: true, cell: r => r[4] }], flags);
+
+  root.append(table);
+  const pick = D.Button('이벤트 고르기 ▾', { floats: true, onclick: () => D.Picker(pick, { hint: '이벤트 검색', options: [{ value: 1, label: '$pageview', note: '페이지 조회', group: '자주 쓰는 이벤트' }, { value: 2, label: '주문 완료', note: '1,204회' }, { value: 3, label: '장바구니 담기', note: '3,981회' }, { value: 4, label: 'signup_finished', note: '412회', group: '모든 이벤트' }, { value: 5, label: 'banner_clicked', note: '88회' }], onpick: (v, o) => { pick.firstChild.nextSibling.textContent = o.label + ' ▾'; } }) });
+  above(pick, { left: '60px', top: '110px' });
+  const inner = D.Picker.choices({ hint: '이벤트 검색', options: [{ value: 1, label: '$pageview', note: '페이지 조회', group: '자주 쓰는 이벤트' }, { value: 2, label: '주문 완료', note: '1,204회' }, { value: 3, label: '장바구니 담기', note: '3,981회' }, { value: 4, label: 'signup_finished', note: '412회', group: '모든 이벤트' }, { value: 5, label: 'banner_clicked', note: '88회' }] }, () => {});
+  above(h('div.popover.open', { 'data-glass': true, 'data-glass-size': 'lg', style: { width: '320px' } }, h('div.inner', inner)), { position: 'absolute', right: '120px', top: '24px' });
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+/** Light, dark, or as the device says. */
+const theme = {
+  get now() { return document.documentElement.dataset.theme ?? 'light'; },
+  choose(value) {
+    const dark = value === 'dark' || (value === 'device' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  },
+};
+
+window.IndexingDog = {
+  glass, theme, h, svg, num, percent, popover, hue,
+  Button, Toolbar, TopBar, Tabs, Menu, Picker, Dialog, Confirm, Toast, Tooltip, Switch, Slider, Composer, SelectionBar, SideNav,
+  Well, Input, Field, Select, Checkbox, Chip, Badge, Notice, Mark, Greeting, Card, Tile, Table, Details, Code, Empty,
+  Chart, Legend, Hero, Ranks, Shares, Funnel, Retention, Calendar, Interval, Meter,
+};
+if (!('glassOff' in document.documentElement.dataset)) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', glass.start); else glass.start();
+}

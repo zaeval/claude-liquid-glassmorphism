@@ -1,0 +1,26 @@
+<!-- @dsCard group="Actions" height=216 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Button</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 216px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  .split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+
+  root.append(h('div.split', h('div.stack', h('div.row', D.Button('저장', { kind: 'primary' }), D.Button('기록'), D.Button('지우기', { kind: 'danger' }), D.Button('···', { icon: true, name: '더 보기' })),
+    h('div.row', D.Button('저장', { disabled: true }), D.Button('작게', { small: true }), D.Button('+ 조건 추가', { kind: 'quiet' })), h('p.note', '종이 버튼: 카드와 목록 안에서')), D.Chart({ labels: days, open: true, height: 190, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '주문 완료', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }] })));
+  above(D.Toolbar(D.Button('새로 고침', { floats: true }), D.Button('기록', { floats: true }), D.Button('인사이트 추가', { floats: true, kind: 'primary' }), D.Button('···', { floats: true, icon: true, name: '더 보기' })), { right: '120px', top: '34px' });
+  above(D.Toolbar(D.Button('지우기', { floats: true, kind: 'danger' }), D.Button('저장', { floats: true, disabled: true })), { right: '120px', top: '112px' });
+</script>
+</body>
+</html>

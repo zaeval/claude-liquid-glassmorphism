@@ -1,0 +1,24 @@
+<!-- @dsCard group="Paper" height=372 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Card</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 372px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(h('div.cards', D.Card('이벤트 데이터베이스', h('p', '이벤트 8,675개가 있습니다. 가장 오래된 것은 11월 2일에 왔습니다.'), h('div.row', D.Button('옮기기'), D.Button('내보내기', { kind: 'quiet' }))),
+    D.Card.on('clay', '새 결제 화면', h('p', '실험이 끝났습니다. 새 화면에서 주문이 4.7% 늘었습니다.'), h('div.row', D.Button('모두에게 켜기'))),
+    D.Card.on('sage', '연결됨', h('p', '첫 이벤트가 도착했습니다. 이제 차트를 만들 수 있습니다.')),
+    D.Card.on('sky', '리텐션이란', h('p', '처음 온 사람이 다음 주에도 오는지 봅니다. 색이 짙을수록 많이 돌아왔습니다.'))));
+</script>
+</body>
+</html>

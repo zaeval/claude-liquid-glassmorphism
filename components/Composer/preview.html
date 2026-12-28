@@ -1,0 +1,31 @@
+<!-- @dsCard group="Overlays" height=230 subtitle="at rest, and while somebody writes" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Composer</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 230px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  .both { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 20px; }
+  .talk { height: 230px; overflow-y: auto; padding: 16px 2px 0; }
+  .said { width: fit-content; margin: 0 0 12px auto; border-radius: var(--radius-paper); background: var(--field-sand); padding: 9px 16px; }
+</style></head>
+<body>
+<div class="both"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+
+  const talk = held => {
+    const composer = D.Composer({ hint: '무엇이 궁금한가요?', tools: [D.Select(1, [[1, '자동'], [2, 'SQL']], null, { 'aria-label': '방식' })] });
+    if (held) composer.querySelector('.well').dataset.held = '';
+    const box = h('div.talk', h('div.said', '지난 2주 방문을 유입 경로로 나눠 보여 줘'), D.Chart({ labels: days, open: true, height: 210, series: [{ name: '네이버', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '카카오톡', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }] }), composer);
+    root.append(box); box.scrollTop = 30;
+  };
+  talk(false); talk(true);
+</script>
+</body>
+</html>

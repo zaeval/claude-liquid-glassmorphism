@@ -1,0 +1,27 @@
+<!-- @dsCard group="Controls" height=342 subtitle="click into a field" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Field</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 342px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+  .wide { grid-column: 1 / -1; border-top: 1px solid var(--subtle); padding-top: 12px; }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const held = field => { field.querySelector('.well').dataset.held = ''; return field; };
+  root.append(h('div.grid', D.Field('이름', h('input', { value: '방문과 결제' })), D.Field('검색', D.Input({ type: 'search', value: '결제', placeholder: '키·이름 검색', clear: true })), D.Field('간격', D.Select(1, [[1, '일별'], [2, '주별']])),
+    D.Field('초대할 사람', D.Input({ value: '김미나', pieces: [h('button', { type: 'button' }, '보기만'), h('button.primary', { type: 'button' }, '초대')] })), D.Field('주소', h('input', { value: 'indexing', 'aria-invalid': 'true' }), h('span.bad', '주소는 https://로 시작해야 합니다.')), D.Field('설명', h('textarea', { rows: 2, placeholder: '무엇을 보는 화면인지' })),
+    h('p.note.wide', '쓰는 동안'), held(D.Field('이름', h('input', { value: '방문과 결제' }))), held(D.Field('검색', D.Input({ type: 'search', value: '결제', clear: true }))),
+    held(D.Field('초대할 사람', D.Input({ value: '김미나', pieces: [h('button', { type: 'button' }, '보기만'), h('button.primary', { type: 'button' }, '초대')] })))));
+  root.querySelector('span.bad').closest('small').className = 'bad';
+</script>
+</body>
+</html>

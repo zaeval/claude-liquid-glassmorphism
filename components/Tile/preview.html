@@ -1,0 +1,28 @@
+<!-- @dsCard group="Paper" height=346 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Tile</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 346px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  /* Side by side here at every width. A real board puts its tiles below each other from 900px down. */
+  .board { grid-template-columns: 1fr 1fr; grid-auto-rows: 64px; }
+  .tile { grid-column: auto !important; grid-row: span 4 !important; }
+  .tile .plot { flex: 1; height: auto; }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+  const ranks = [['네이버 브랜드검색 광고', 2123], ['카카오톡 채널 친구 추가', 1739], ['구글 검색', 1259], ['인스타그램 릴스 협찬', 881], ['직접 방문', 646], ['페이스북 리타게팅', 559], ['유튜브 쇼츠', 449]].map(([name, value]) => ({ name, value }));
+
+  root.append(h('div.board', D.Tile('방문', '전체 횟수 · 최근 14일', D.Chart({ labels: days, open: true, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }] }), { wide: 6, high: 4, onmore: b => D.Menu(b, [{ label: '이름 바꾸기' }, { label: '빼기', danger: true }]) }),
+    D.Tile('유입 경로', '전체 횟수 · 최근 14일', D.Ranks([...ranks, ...ranks]), { wide: 6, high: 4, more: '아래에 더 있습니다', onmore: b => D.Menu(b, [{ label: '이름 바꾸기' }, { label: '빼기', danger: true }]) })));
+</script>
+</body>
+</html>

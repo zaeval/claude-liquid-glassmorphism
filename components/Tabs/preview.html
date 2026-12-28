@@ -1,0 +1,23 @@
+<!-- @dsCard group="Navigation" height=250 subtitle="drag the lower one" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Tabs</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 250px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const ranks = [['네이버 브랜드검색 광고', 2123], ['카카오톡 채널 친구 추가', 1739], ['구글 검색', 1259], ['인스타그램 릴스 협찬', 881], ['직접 방문', 646], ['페이스북 리타게팅', 559], ['유튜브 쇼츠', 449]].map(([name, value]) => ({ name, value }));
+
+  root.append(D.Tabs('추이', ['추이', '퍼널', '리텐션', '경로', '라이프사이클'].map(t => [t, t]), null, { name: '종류' }), h('div', { style: { 'margin-top': '20px' } }, D.Ranks(ranks)));
+  above(D.Tabs('주', [['일', '일별'], ['주', '주별'], ['월', '월별'], ['분기', '분기별']], null, { floats: true, name: '간격' }), { left: '250px', bottom: '52px' });
+</script>
+</body>
+</html>

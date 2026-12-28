@@ -1,0 +1,40 @@
+<!-- @dsCard group="Material" height=420 subtitle="regular and clear, over a real page" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Glass</title>
+<style>
+  .stage { background: var(--desk); position: relative; height: 420px; overflow: hidden; }
+  .stage .board { display: block; width: 67%; padding: 16px 0 0 16px; }
+  .stage .tile { height: 460px; }
+  .stage .tile .plot { flex: 1; height: auto; }
+  .float { position: absolute; z-index: 5; }
+  .film { position: absolute; right: 16px; top: 16px; bottom: 16px; width: calc(33% - 32px); }
+  .film canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pane { width: 260px; padding: 16px 18px; }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+  const stage = document.querySelector('.stage');
+  stage.append(h('div.board', 
+    D.Tile('유입 경로별 방문', '전체 횟수 · 최근 14일', D.Chart({ labels: days, open: true, series: [
+      { name: '네이버', data: [540, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] },
+      { name: '카카오톡', data: [260, 214, 301, 288, 340, 322, 410, 371, 402, 436, 391, 470, 455, 512] },
+      { name: '구글', data: [120, 168, 142, 190, 175, 212, 204, 251, 230, 262, 281, 244, 302, 318] },
+      { name: '직접', data: [80, 62, 95, 71, 88, 104, 92, 110, 131, 108, 122, 140, 126, 151] }] }), { wide: 1, high: 7 })));
+  // A film stands for what clear glass is made for.
+  const film = h('canvas', { width: 592, height: 776 });
+  const ctx = film.getContext('2d');
+  const colours = ['--s2', '--s3', '--s4', '--s5', '--s6', '--s8'].map(n => getComputedStyle(document.documentElement).getPropertyValue(n));
+  colours.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 130, 592, 130); });
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(70 + i % 3 * 226, 130 + Math.floor(i / 3) * 260, 64, 0, 7); ctx.fill(); }
+  stage.append(h('div.film', film));
+  const at = (el, style) => { Object.assign(el.style, style); el.classList.add('float'); stage.append(el); };
+  at(D.Toolbar(D.Button('새로 고침', { floats: true }), D.Button('기록', { floats: true }), D.Button('인사이트 추가', { floats: true, kind: 'primary' }), D.Button('···', { floats: true, icon: true, name: '더 보기' })), { left: '17%', top: '96px' });
+  at(h('div.pane', { 'data-glass': true, 'data-glass-size': 'lg' }, h('b', 'regular'), h('p.muted', '아래의 선과 글자가 가장자리에서 휜다. 가운데는 흐려서 글자가 읽힌다.')), { left: '9%', top: '210px' });
+  at(h('div', { 'data-glass': 'clear', 'data-glass-dim': true, style: { padding: '14px 22px', 'font-weight': 600, 'font-size': '15px' } }, '▶  0:42 / 3:10'), { right: '36px', bottom: '56px' });
+</script>
+</body>
+</html>

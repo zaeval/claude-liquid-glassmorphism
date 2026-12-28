@@ -1,0 +1,24 @@
+<!-- @dsCard group="Charts" height=320 subtitle="move over it, or use the arrow keys" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Chart</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 320px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+
+  root.append(h('div.two', D.Chart({ labels: days, open: true, height: 250, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '이전 기간', color: 'var(--s1)', faint: true, data: [361, 407, 375, 419, 385, 402, 431, 446, 517, 493, 469, 494, 496, 540] }, { name: '주문 완료', color: 'var(--s2)', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }] }),
+    D.Chart({ labels: ['월', '화', '수', '목', '금', '토', '일'], shape: 'bars', open: true, height: 250, series: [{ name: '무료', data: [320, 351, 298, 402, 377, 260, 184] }, { name: '빵 구독', data: [140, 152, 131, 170, 166, 122, 80] }] })));
+</script>
+</body>
+</html>

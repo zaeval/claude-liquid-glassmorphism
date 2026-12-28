@@ -1,0 +1,21 @@
+<!-- @dsCard group="Charts" height=318 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Retention</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 318px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const rows = [['10/18', 69, 68, 65, 52, 65, 57, 64, 38], ['10/25', 91, 59, 62, 63, 56, 60, 29], ['11/1', 83, 61, 65, 69, 64, 28], ['11/8', 89, 66, 55, 62, 23], ['11/15', 104, 67, 58, 33], ['11/22', 137, 63, 28], ['11/29', 132, 23]];
+  root.append(D.Retention(rows.map(([name, size, ...rest]) => ({ name, size, shares: [100, ...rest] }))));
+</script>
+</body>
+</html>

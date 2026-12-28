@@ -1,0 +1,52 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>indexing dog</title>
+<style>
+  .cover { background: var(--desk); position: relative; width: 960px; height: 288px; overflow: hidden; }
+  .cover svg { position: absolute; inset: 0; }
+  .cover div { position: absolute; left: 32px; bottom: 24px; width: 440px; }
+  .cover h1 { font-family: var(--font-display); font-weight: 600; font-size: 96px; line-height: .95; letter-spacing: -.02em; color: var(--ink); }
+  .cover p { margin-top: 16px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .accent { fill: var(--accent); } .sand { fill: var(--field-sand); } .clay { fill: var(--field-clay); } .sage { fill: var(--field-sage); } .deep { fill: var(--accent-ink); }
+  .bar { fill: var(--paper); }
+  .sheet { rx: var(--radius-paper); } .mark { rx: var(--radius-mark); }
+  .lens { rx: 36px; } .rim { fill: none; stroke: var(--glass-edge); stroke-width: var(--hairline); }
+  .tint { fill: var(--paper); fill-opacity: .16; }
+</style></head>
+<body>
+<div class="cover">
+  <svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+    <!--
+      Blocks: accent 208x224 (the hue the system is known by), field-sand 128x208, field-sage 128x160, field-clay 96x112, accent-ink 96x64 as the deep one.
+      Arrangement: sheets of paper laid on a desk, staggered by spacing steps, three of them running off the top and the right edge.
+      Pattern: a literal motif, the lens. "유리는 아래의 선과 글자를 휘어 보인다": bars of a chart cross the sheets, and one capsule of glass moves them by space-4.
+      Scales: sides and gaps in space-4 (16px), sheets radius-paper, bars radius-mark, the capsule half its height as radius-capsule.
+    -->
+    <defs>
+      <g id="table">
+        <rect class="sand sheet" x="496" y="48" width="128" height="208"/>
+        <rect class="accent sheet" x="640" y="-16" width="208" height="224"/>
+        <rect class="sage sheet" x="864" y="64" width="128" height="160"/>
+        <rect class="deep sheet" x="640" y="224" width="96" height="96"/>
+        <rect class="clay sheet" x="752" y="224" width="96" height="112"/>
+        <g class="bar">
+          <rect class="mark" x="512" y="80" width="64" height="16"/><rect class="mark" x="512" y="112" width="96" height="16"/><rect class="mark" x="512" y="144" width="48" height="16"/><rect class="mark" x="512" y="176" width="80" height="16"/><rect class="mark" x="512" y="208" width="32" height="16"/>
+          <rect class="mark" x="656" y="16" width="112" height="16"/><rect class="mark" x="656" y="48" width="176" height="16"/><rect class="mark" x="656" y="80" width="144" height="16"/><rect class="mark" x="656" y="112" width="160" height="16"/><rect class="mark" x="656" y="144" width="96" height="16"/><rect class="mark" x="656" y="176" width="64" height="16"/>
+          <rect class="mark" x="880" y="96" width="80" height="16"/><rect class="mark" x="880" y="128" width="48" height="16"/><rect class="mark" x="880" y="160" width="64" height="16"/>
+        </g>
+      </g>
+      <clipPath id="glass"><rect class="lens" x="560" y="100" width="352" height="72"/></clipPath>
+    </defs>
+    <use href="#table"/>
+    <g clip-path="url(#glass)">
+      <rect style="fill: var(--desk)" x="560" y="100" width="352" height="72"/>
+      <use href="#table" transform="translate(16 16)"/>
+      <rect class="tint" x="560" y="100" width="352" height="72"/>
+    </g>
+    <rect class="lens rim" x="560" y="100" width="352" height="72"/>
+  </svg>
+  <div><h1>indexing<br>dog</h1><p>책상 위의 종이, 그 위의 유리.</p></div>
+</div>
+</body>
+</html>

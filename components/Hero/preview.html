@@ -1,0 +1,20 @@
+<!-- @dsCard group="Charts" height=198 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Hero</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 198px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(D.Hero([{ name: '방문', value: '8,675', note: ['+29.3%', '이전 6,707'] }, { name: '주문 완료', value: '373', note: ['+24.7%', '이전 299'] }, { name: '결제까지', value: '4분 12초', note: ['−18초', '이전 4분 30초'] }]));
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+/*
+ * indexing dog: a desk, paper on it, and glass above.
+ *
+ * Paper is warm, matt and softly rounded. Glass is clear and floats. The parts and their names come from the web client
+ * of indexing dog; the colours, sizes and distances are in tokens.css.
+ */
+@property --glass-body { syntax: "<color>"; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+
+/* Glass. Everything here also holds without WebGL. js takes over the drawing when it has put "lit" on an element. */
+[data-glass] { --glass-body: var(--glass-tint); border: 0; border-radius: var(--radius-capsule); color: var(--glass-ink); isolation: isolate;
+  background: var(--glass-body); -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(1.6); backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(1.6);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 1px 1.5px 1px var(--glass-rim), var(--glass-shadow); transition: --glass-body .22s ease-out, color .22s ease-out; }
+:where([data-glass]:not(dialog, [popover], .knob, .thumb), [data-glass-group]) { position: relative; }
+[data-glass-group] { isolation: isolate; }
+[data-glass-size=lg] { border-radius: var(--radius-glass); box-shadow: inset 0 0 0 1px var(--glass-edge), inset 1px 1.5px 1px var(--glass-rim), var(--glass-shadow-lg); }
+[data-glass-size=md] { border-radius: var(--radius-inner); }
+[data-glass=clear] { --glass-body: var(--glass-clear); color: #fffdf9; -webkit-backdrop-filter: blur(var(--glass-blur-clear)) saturate(1.4); backdrop-filter: blur(var(--glass-blur-clear)) saturate(1.4); }
+[data-glass=clear][data-glass-dim] { --glass-behind: var(--glass-dim); background: var(--glass-dim); }
+[data-glass].lit { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glass-canvas { display: none; position: absolute; z-index: -1; max-width: none; pointer-events: none; }
+[data-glass] :is(small, .note, p.muted) { color: var(--glass-muted); }
+/* Where content runs under floating glass it loses itself. Only there. */
+.edge { position: absolute; inset: 0 0 auto; height: calc(100% + 12px); z-index: -2; pointer-events: none; background: linear-gradient(var(--desk), rgb(from var(--desk) r g b / 0)); }
+.edge[data-edge=bottom] { inset: auto 0 0; background: linear-gradient(rgb(from var(--desk) r g b / 0), var(--desk)); }
+@media (prefers-reduced-transparency: reduce) { [data-glass]:not([data-glass=lens]) { --glass-tint: var(--glass-solid); --glass-clear: rgba(24, 18, 12, .9); } }
+@media (prefers-contrast: more), (forced-colors: active) {
+  [data-glass] { --glass-tint: var(--paper); --glass-clear: #000; --glass-muted: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 1px solid var(--ink); }
+}

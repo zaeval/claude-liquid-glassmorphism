@@ -1,0 +1,30 @@
+<!-- @dsCard group="Navigation" height=340 subtitle="scroll it" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>TopBar</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 340px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+  .scroller { height: 340px; overflow-y: auto; }
+  .top { padding-inline: 20px; }
+  main { padding-inline: 20px; }
+</style></head>
+<body>
+<div class="scroller"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+  const ranks = [['네이버 브랜드검색 광고', 2123], ['카카오톡 채널 친구 추가', 1739], ['구글 검색', 1259], ['인스타그램 릴스 협찬', 881], ['직접 방문', 646], ['페이스북 리타게팅', 559], ['유튜브 쇼츠', 449]].map(([name, value]) => ({ name, value }));
+
+  const project = D.Button('온빵 쇼핑몰 ▾', { floats: true, onclick: () => D.Menu(project, [{ group: '프로젝트' }, { label: '온빵 쇼핑몰', chosen: true }, { label: '온빵 앱' }, { group: '계정' }, { label: '설정' }, { label: '로그아웃' }]) });
+  root.append(D.TopBar({ name: 'indexing dog', current: 'a', items: [['a', '분석'], ['b', '활동'], ['c', '메시지'], ['d', '제품'], ['e', '데이터'], ['f', '도우미']], tools: [D.Button(['소식', h('span.count', '3')], { floats: true }), project] }),
+    h('main', h('div.board', D.Tile('방문과 주문', '전체 횟수 · 최근 14일', D.Chart({ labels: days, open: true, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '주문 완료', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }] }), { wide: 7, high: 5 }),
+      D.Tile('유입 경로', '전체 횟수 · 최근 14일', D.Ranks(ranks), { wide: 5, high: 5 }), D.Tile('다음 줄', '아래로 지나간다', D.Empty('여기까지 내리면 위의 유리 아래로 내용이 지나갑니다.'), { wide: 12, high: 4 }))));
+  root.scrollTop = 74;
+</script>
+</body>
+</html>

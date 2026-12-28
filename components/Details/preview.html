@@ -1,0 +1,20 @@
+<!-- @dsCard group="Paper" height=250 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Details</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 250px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--paper); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(D.Details('메일', h('div.stack', D.Field('보내는 주소', h('input', { value: 'dog@example.com' })), h('p.note', '초대와 알림이 이 주소로 나갑니다.')), { open: true, badge: D.Badge('켜짐', 'on') }), D.Details('저장소', '', { badge: D.Badge('꺼짐') }));
+</script>
+</body>
+</html>

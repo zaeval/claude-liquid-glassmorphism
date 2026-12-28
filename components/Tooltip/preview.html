@@ -1,0 +1,23 @@
+<!-- @dsCard group="Overlays" height=260 subtitle="move over the chart" -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Tooltip</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 260px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="stage"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  const days = Array.from({ length: 14 }, (_, i) => `12/${15 + i}`);
+
+  root.append(D.Chart({ labels: days, open: true, height: 220, series: [{ name: '방문', data: [541, 420, 568, 467, 501, 532, 652, 582, 584, 533, 612, 623, 650, 705] }, { name: '주문 완료', data: [126, 118, 115, 124, 122, 122, 141, 117, 135, 123, 157, 152, 168, 190] }, { name: '장바구니', data: [280, 214, 301, 288, 340, 322, 410, 371, 352, 336, 391, 420, 405, 442] }] }));
+  setTimeout(() => D.Tooltip(root.clientWidth * .46, 120, '12/21', [{ name: '방문', value: '652', color: 'var(--s1)' }, { name: '장바구니', value: '410', color: 'var(--s3)' }, { name: '주문 완료', value: '141', color: 'var(--s2)' }]), 300);
+</script>
+</body>
+</html>

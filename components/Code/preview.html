@@ -1,0 +1,20 @@
+<!-- @dsCard group="Paper" height=124 -->
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Code</title>
+<style>
+  .pad { padding: 20px; }
+  .stage { position: relative; height: 124px; overflow: hidden; padding: 20px; }
+  .above { position: absolute; z-index: 5; }
+  body > div:first-of-type { min-height: 100vh; background: var(--desk); }
+</style></head>
+<body>
+<div class="pad"></div>
+<script>
+  const D = IndexingDog, { h } = D;
+  const root = document.querySelector("body > div");
+  const above = (el, at) => { el.classList.add('above'); Object.assign(el.style, at); root.append(el); return el; };
+  root.append(D.Code("dog.init('key_...', {\n  api_host: 'https://indexingdog.example.com',\n})"));
+</script>
+</body>
+</html>
