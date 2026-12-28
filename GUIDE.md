@@ -28,7 +28,7 @@ indexing dog 웹 클라이언트에서 컴포넌트와 이름, 화면의 규칙�
 ## 글자
 
 - 제목과 큰 숫자는 세리프다: `text-greeting`, `text-title`, `text-heading`, `text-hero`. 버튼과 표에는 쓰지 않는다.
-- 세리프는 파일을 싣지 않고 기기에 있는 것을 쓴다. 라틴은 Source Serif 4, Iowan Old Style, Georgia, 한글은 Noto Serif KR, 나눔명조, AppleMyungjo 순서다. 그래서 기기마다 조금 다르게 보인다.
+- 세리프의 라틴과 숫자는 Source Serif 4, 한글은 Noto Serif KR이다. 둘 다 굵기 600 하나만 싣는다. 한글은 자주 쓰는 2,350자이고, 드문 글자는 기기의 명조로 보인다.
 - 본문은 Pretendard. `text-body`가 기본이고, 버튼과 표는 `text-control`, 설명은 `text-note`, 열 이름은 `text-label`.
 - 이벤트와 속성, 키, SQL은 `text-code`. 대소문자를 그대로 둔다. `$pageview`와 `$Pageview`는 다른 이벤트다.
 - 표와 차트의 숫자는 `font-variant-numeric: tabular-nums`로 자릿수를 맞춘다.

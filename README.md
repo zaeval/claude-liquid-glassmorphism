@@ -71,11 +71,10 @@ node tools/look.mjs
 ## 아직 모르는 것
 
 - Chromium에서만 확인했다. Safari와 Firefox는 확인하지 않았다.
-- 제목의 세리프는 파일을 싣지 않고 기기의 서체를 쓴다. 기기마다 조금 다르게 보인다.
 - 다른 서버의 그림(CORS 없음), iframe, `background-image`는 유리 안에 비치지 않는다.
 
 ## 라이선스
 
-코드와 문서는 [MIT](LICENSE). `fonts/`의 Pretendard는 [SIL Open Font License 1.1](fonts/Pretendard-OFL.txt)이다.
+코드와 문서는 [MIT](LICENSE). `fonts/`의 서체는 SIL Open Font License 1.1이다: [Pretendard](fonts/Pretendard-OFL.txt), [Noto Serif KR](fonts/NotoSerifKR-OFL.txt), [Source Serif 4](fonts/SourceSerif4-OFL.txt). 두 세리프는 `tools/fonts.py`로 굵기 하나와 쓰는 글자만 남겼다.
 
 색과 분위기는 Claude 앱에서, 유리는 Apple의 Liquid Glass 안내에서 영감을 받았다. Anthropic과 Apple의 제품이 아니며 두 회사와 관계가 없다. 두 회사의 로고, 서체, 그림, 코드를 쓰지 않았다.
