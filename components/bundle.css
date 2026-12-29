@@ -305,7 +305,7 @@ nav.side a[aria-current] { color: var(--glass-ink); background: var(--glass-fill
 .tile > header a:hover { text-decoration: underline; }
 .tile > header button { min-height: 24px; }
 .tile .about { margin: -8px 0 0; font-size: 12px; color: var(--muted); }
-.tile .body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; margin: 0 -4px; padding: 0 4px; }
+.tile .body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; margin: 0 -10px; padding: 0 10px; }
 .tile .plot { height: auto; flex: 1; min-height: 90px; }
 .tile .ranks { flex: 1 0 auto; align-content: center; }
 .tile > .more { position: absolute; inset: auto 0 0; padding: 4px 14px; background: var(--paper); border-top: 1px solid var(--subtle); font-size: 11px; color: var(--muted); text-align: center; pointer-events: none; }
@@ -369,8 +369,20 @@ th:first-child, td:first-child { padding-left: 0; }
 th:last-child, td:last-child { padding-right: 0; }
 th.right, td.right { text-align: right; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
+/*
+ * A row that opens something gets a fill below the pointer. The fill has room beside the words, and the words stay in line
+ * with what stands above the table. The lines around it step back meanwhile.
+ */
+.scroll:has(> table > tbody > tr.link), table:has(> tbody > tr.link):not(.scroll > *) { --row: 12px; margin-inline: calc(var(--row) * -1); max-width: calc(100% + var(--row) * 2); }
+table:has(> tbody > tr.link):not(.scroll > *) { width: calc(100% + var(--row) * 2); }
+:where(table:has(> tbody > tr.link)) > :is(thead, tbody) > tr > :is(th, td):first-child { padding-left: var(--row); }
+:where(table:has(> tbody > tr.link)) > :is(thead, tbody) > tr > :is(th, td):last-child { padding-right: var(--row); }
 tr.link { cursor: pointer; }
-tr.link:hover { background: var(--faint); }
+tr.link:hover { --fill: var(--faint); --bend: 10px; }
+tr.link > td { background: var(--fill, none); }
+tr.link > td:first-child { border-radius: var(--bend, 0) 0 0 var(--bend, 0); }
+tr.link > td:last-child { border-radius: 0 var(--bend, 0) var(--bend, 0) 0; }
+tr.link:hover > td, tr.link:has(+ tr.link:hover, + [hidden] + tr.link:hover) > td, thead:has(+ tbody > tr.link:first-child:hover) th { border-bottom-color: transparent; }
 td small { display: block; }
 .key { display: inline-flex; align-items: center; gap: 7px; }
 .key i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
@@ -401,10 +413,10 @@ td small { display: block; }
 .hero p i { font-style: normal; }
 .hero p span { white-space: nowrap; }
 .ranks { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr) auto; align-content: start; }
-.rank { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 12px; align-items: center; justify-content: stretch; border: 0; border-radius: 6px; background: none; padding: 6px 0; min-height: 30px; text-align: left; font-size: 13px; }
+.rank { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 12px; align-items: center; justify-content: stretch; border: 0; border-radius: 8px; background: none; padding: 6px 8px; margin-inline: -8px; min-height: 30px; text-align: left; font-size: 13px; }
 .rank:hover { background: var(--faint); }
 .rank .track i { display: block; height: 16px; min-width: 3px; border-radius: 0 var(--radius-mark) var(--radius-mark) 0; }
-.rank.below { min-height: 0; margin-top: -5px; padding: 0 0 8px; color: var(--muted); font-size: 12px; }
+.rank.below { min-height: 0; margin-top: -5px; padding: 0 8px 8px; color: var(--muted); font-size: 12px; }
 .rank.below .track i { height: 7px; }
 .rank.below:hover { background: none; }
 .amount { font-variant-numeric: tabular-nums; text-align: right; }
