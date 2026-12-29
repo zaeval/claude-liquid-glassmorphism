@@ -374,15 +374,62 @@ Dialog.sheet = sheet;
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });
 
-/** A message at the lower edge. With an offer { label, run } it has a button and stays longer. */
+/**
+ * Where a message comes from and goes back to: the message below it, the field at the bottom of the page, or else the
+ * lower edge of the window, as if water stood there.
+ */
+function shore(node) {
+  const at = node.getBoundingClientRect();
+  const x = at.left + at.width / 2;
+  let below = node.nextElementSibling;
+  while (below?.matches('.going')) below = below.nextElementSibling;
+  const field = below || node.closest('dialog') ? null : document.querySelector('.composer .well');
+  const from = (below ?? field)?.getBoundingClientRect();
+  if (from?.width && from.top >= at.bottom && from.top < innerHeight) return { from, below, radius: 22, drop: { x, y: from.top } };
+  return { from: new DOMRect(x - 60, innerHeight + 5, 120, 28), radius: 14, drop: { x, y: innerHeight + 5 } };
+}
+/** Changes what is in the tray. The messages that stay glide to their new places. `heir` takes the place of `twin`. */
+function shift(tray, change, twin, heir) {
+  const were = [...tray.children].map(el => [el === twin ? heir : el, el.getBoundingClientRect().top]);
+  change();
+  if (calm.matches) return;
+  for (const [el, was] of were) {
+    if (!el.isConnected) continue;
+    for (const old of el.getAnimations()) if (old.id === 'shift') old.cancel();
+    const by = was - el.getBoundingClientRect().top;
+    if (Math.abs(by) > .5) el.animate({ translate: [`0 ${by}px`, '0 0'] }, { id: 'shift', duration: 420, easing: 'cubic-bezier(.3, 1.3, .5, 1)' });
+  }
+  glass.wake(500);
+}
+/** A message at the lower edge. It rises there as a drop and spreads. With an offer { label, run } it has a button and stays longer. */
 function Toast(text, { bad = false, offer, stays = false } = {}) {
   let tray = document.querySelector('.toasts');
   if (!tray) { tray = h('div.toasts', { role: 'status', 'aria-live': 'polite' }); document.body.append(tray); }
-  for (const old of [...tray.children]) if (old.firstChild.nextSibling?.textContent === text || old.textContent.startsWith(text)) old.remove();
-  const node = h(`div.toast${bad ? '.bad' : ''}`, { 'data-glass': true, 'data-glass-stays': true }, h('span', text), offer && h('button.quiet', { type: 'button', onclick: () => { offer.run?.(); go(); } }, offer.label));
-  tray.append(node);
-  glass.appear(node);
-  const go = async () => { node.classList.add('going'); await glass.vanish(node); node.remove(); };
+  let gone = false;
+  const go = async () => {
+    if (gone || !node.isConnected) return;
+    gone = true;
+    node.inert = true;
+    const { from, below, ...way } = shore(node);
+    node.classList.add('going');
+    if (glass.running) {
+      if (below) setTimeout(() => glass.ripple(below, 30), 330);
+      await glass.shrink(node, from, way);
+    } else if (!calm.matches) await new Promise(done => { setTimeout(done, 170); });
+    shift(tray, () => node.remove());
+  };
+  const node = h(`div.toast${bad ? '.bad' : ''}`, { 'data-glass': true, 'data-glass-size': 'md', 'data-glass-stays': true },
+    h('div.inner', h('span', text), offer && h('button.quiet', { type: 'button', onclick: () => { offer.run?.(); go(); } }, offer.label)));
+  // The same once more is no second message. The one that is there trembles, and stays as long as a new one.
+  const twin = [...tray.children].find(old => old.textContent === node.textContent && !old.matches('.going'));
+  shift(tray, () => { twin?.remove(); tray.append(node); }, twin, node);
+  if (twin) glass.ripple(node, 40);
+  else {
+    if (glass.running) { const { from, below, ...way } = shore(node); glass.grow(node, from, { ...way, pause: .16 }); }
+    else node.classList.add('spreads');
+    node.classList.add('fresh');
+    setTimeout(() => node.classList.remove('fresh', 'spreads'), 700);
+  }
   if (!stays) setTimeout(go, offer ? 9000 : 4500);
   return node;
 }

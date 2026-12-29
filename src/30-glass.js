@@ -85,7 +85,7 @@ class Pane {
 
   /** It is where it belongs. */
   settle() {
-    this.path = this.from = this.tail = null;
+    this.path = this.from = this.tail = this.was = null;
     this.flies = false;
     this.neck.value = this.neck.target = this.neck.speed = 0;
     if (this.inner) this.inner.style.clipPath = '';
@@ -101,6 +101,13 @@ class Pane {
     const at = this.el.getBoundingClientRect();
     const style = getComputedStyle(this.el);
     let box = [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, px(style.borderTopLeftRadius)];
+    // Where the page moves the element meanwhile, its glass goes along and does not run after it.
+    if (this.path && !this.leaving && this.was) {
+      const by = [box[0] - this.was[0], box[1] - this.was[1]];
+      this.path.slice(0, this.flies ? 2 : 4).forEach((s, i) => { s.value += by[this.flies ? i : i >> 1]; });
+      this.tail?.forEach((s, i) => { s.value += by[i]; });
+    }
+    this.was = [box[0], box[1]];
     if (this.path) {
       const goal = this.leaving ?? (this.flies ? box : [at.left, at.right, at.top, at.bottom, box[4]]);
       this.path.forEach((s, i) => { s.target = goal[i]; });
@@ -208,8 +215,12 @@ const glass = (() => {
     for (const { p, at, box: [x, y, w, h] } of parts) if (p.path && at.width) reach(at.left, at.top, at.right, at.bottom); else reach(x - w, y - h, x + w, y + h);
     const drop = visible.find(p => p.from)?.from;
     if (drop) { const [x, y, w, h] = drop.box; reach(x - w, y - h, x + w, y + h); }
-    // Its tail is one more shape, which flows together with it.
-    for (const { p, style, box } of [...parts]) if (p.tail && parts.length < MOST) { const r = Math.min(box[2], box[3], 40) * .72; parts.push({ p, style, box: [p.tail[0].value, p.tail[1].value, r, r, r], tail: true }); }
+    // Its tail is one more shape, which flows together with it. The nearer it comes, the smaller it is: none is left when both are there.
+    for (const { p, style, box } of [...parts]) {
+      if (!p.tail || parts.length >= MOST) continue;
+      const r = Math.min(box[2], box[3], 40) * .72, behind = Math.min(1, Math.hypot(p.tail[0].value - box[0], p.tail[1].value - box[1]) / r);
+      if (behind > .02) parts.push({ p, style, box: [p.tail[0].value, p.tail[1].value, ...Array(3).fill(Math.max(1, r * behind))], tail: behind });
+    }
     if (!(x1 > x0 && y1 > y0) || y1 < -80 || y0 > innerHeight + 80) return moves;
     // On whole pixels, or the copy is blurred.
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -249,7 +260,7 @@ const glass = (() => {
     all.uShade = hues(own.getPropertyValue('--glass-shade'));
     all.uBehind = hues(own.getPropertyValue('--glass-behind') || 'rgba(0,0,0,0)');
     all.uVeil = token(own, '--glass-behind-blur', 0);
-    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + Math.max(...parts.map(({ p, tail }) => (tail ? 2 : p.swell.value))) * 14 : 0;
+    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + Math.max(...parts.map(({ p, tail }) => (tail ? tail * 2 : p.swell.value))) * 14 : 0;
     all.uIor = dense.matches ? 1.02 : token(root, '--glass-ior', 1.5);
     all.uSplit = dense.matches ? 0 : token(root, '--glass-dispersion', .05);
     all.uFrom = drop ? [drop.box[0] - x0, drop.box[1] - y0, drop.box[2], drop.box[3]] : NONE;
@@ -478,9 +489,10 @@ const glass = (() => {
     /**
      * Lets a pane grow out of a place: a window out of its button. With `drop` it comes like water: a drop swells out
      * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above } for what opens beside it.
-     * What opens somewhere else is a drop that flies there first, with { x, y }. Without `from` it spreads in its own middle.
+     * What opens somewhere else is a drop that flies there first, with { x, y }, and begins to spread after `pause` seconds.
+     * Without `from` it spreads in its own middle.
      */
-    grow(el, from, { radius = from ? from.height / 2 : 0, drop } = {}) {
+    grow(el, from, { radius = from ? from.height / 2 : 0, drop, pause = .1 } = {}) {
       const p = pane(el);
       p.settle();
       p.leaving = null;
@@ -494,9 +506,9 @@ const glass = (() => {
         p.flies = true;
         p.path = start.map(v => new Spring(v));
         for (const i of [0, 1]) p.path[i].tune(215, .88, .03);
-        p.path[2].tune(215, swing(at.width / 2), from ? .1 : 0); p.path[3].tune(215, swing(at.height / 2), from ? .1 : 0);
+        p.path[2].tune(215, swing(at.width / 2), from ? pause : 0); p.path[3].tune(215, swing(at.height / 2), from ? pause : 0);
         // It is round as long as it is small.
-        p.path[4].tune(190, 1, from ? .2 : .06).value = 400;
+        p.path[4].tune(190, 1, from ? pause + .1 : .06).value = 400;
         p.there.value = p.there.target = 1;
         if (from) {
           p.from = spring(from, radius, drop, to);
@@ -564,8 +576,8 @@ const glass = (() => {
     /** What a drop leaves or falls into trembles. Above 0 it becomes larger first. */
     ripple(el, by) {
       if (calm.matches || !on) return;
-      const own = (el.matches('[data-glass]') ? [el] : [...el.querySelectorAll('[data-glass]')]).filter(one => panes.has(one));
-      for (const one of own) panes.get(one).swell.speed += by;
+      const own = el.matches('[data-glass]') ? [el] : [...el.querySelectorAll('[data-glass]')];
+      for (const one of own) pane(one).swell.speed += by;
       // A button of paper does it by a style.
       if (!own.length && el.matches('button, .button')) el.animate(by < 0 ? { scale: [1, .95, 1.02, 1] } : { scale: [1, 1.07, .985, 1] }, { duration: 340, easing: 'ease-out' });
       wake(60);

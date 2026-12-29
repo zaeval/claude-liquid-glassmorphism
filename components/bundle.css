@@ -248,8 +248,16 @@ dialog.spreads.open .dialog { transition-delay: .1s; }
 dialog.spreads:not(.open) { animation: pour .16s ease-out reverse forwards; }
 .dialog header { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px 12px 0; padding: 16px 0 0; }
 .toasts { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 50; width: max-content; max-width: calc(100vw - 48px); }
-.toast { display: flex; gap: 20px; align-items: baseline; padding: 12px 22px; font-size: 13px; transition: opacity .18s; }
-.toast.going { opacity: 0; }
+.toast > .inner { display: flex; gap: 20px; align-items: baseline; padding: 12px 22px; font-size: 13px; transition: opacity .08s; }
+.toast[data-glass-size=md] { border-radius: 22px; }
+/* The drop rises empty, and the words come when it has spread. They go first, and then the drop runs together. */
+.toast.fresh > .inner { animation: surface .24s cubic-bezier(.2, .7, .3, 1) .29s backwards; }
+.toast.going > .inner { opacity: 0; }
+/* Without WebGL a style does it. */
+@keyframes well-up { from { clip-path: inset(50% calc(50% - 12px) round 22px); translate: 0 48px; } to { clip-path: inset(-48px round 60px); } }
+@keyframes sink-in { to { clip-path: inset(50% calc(50% - 10px) round 22px); translate: 0 48px; } }
+.toast.spreads { animation: well-up .36s cubic-bezier(.2, .7, .3, 1); }
+.toast.going:not(.lit) { animation: sink-in .17s ease-in forwards; }
 .toast.bad { --glass-body: color-mix(in srgb, var(--bad) 96%, transparent); color: var(--on-bad); }
 .toast button.quiet, .toast button.quiet:hover { color: inherit !important; background: none !important; min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 #tip { display: grid; grid-template-columns: 12px auto minmax(0, 1fr); column-gap: 7px; row-gap: 1px; position: fixed; z-index: 60; pointer-events: none; padding: 9px 13px; font-size: 12px; max-width: 320px; }

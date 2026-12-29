@@ -1,10 +1,10 @@
-<!-- @dsCard group="Overlays" height=190 -->
+<!-- @dsCard group="Overlays" height=250 -->
 <!doctype html>
 <html lang="ko">
 <head><meta charset="utf-8"><title>Toast</title>
 <style>
   .pad { padding: 20px; }
-  .stage { position: relative; height: 190px; overflow: hidden; padding: 20px; }
+  .stage { position: relative; height: 250px; overflow: hidden; padding: 20px; }
   .above { position: absolute; z-index: 5; }
   body > div:first-of-type { min-height: 100vh; background: var(--desk); }
 </style></head>
@@ -19,6 +19,9 @@
   const table = D.Table([{ label: '키', cell: r => [h('b', r[0]), h('small', r[1])] }, { label: '종류', cell: r => r[2] }, { label: '상태', cell: r => D.Badge(r[3] ? '켜짐' : '꺼짐', r[3] && 'on') }, { label: '바뀐 때', right: true, cell: r => r[4] }], flags);
 
   root.append(table);
+  let n = 0;
+  const news = ['저장했습니다', '이름을 바꿨습니다', '링크를 복사했습니다'];
+  above(D.Button('토스트 띄우기', { floats: true, onclick: () => D.Toast(news[n++ % 3], { offer: n % 2 ? { label: '되돌리기' } : undefined }) }), { left: '28px', bottom: '28px' });
   D.Toast('대시보드에 넣었습니다', { stays: true, offer: { label: '되돌리기' } });
   D.Toast('저장하지 못했습니다. 연결을 확인하고 다시 누르세요.', { stays: true, bad: true });
 </script>

@@ -660,7 +660,7 @@ class Pane {
 
   /** It is where it belongs. */
   settle() {
-    this.path = this.from = this.tail = null;
+    this.path = this.from = this.tail = this.was = null;
     this.flies = false;
     this.neck.value = this.neck.target = this.neck.speed = 0;
     if (this.inner) this.inner.style.clipPath = '';
@@ -676,6 +676,13 @@ class Pane {
     const at = this.el.getBoundingClientRect();
     const style = getComputedStyle(this.el);
     let box = [at.left + at.width / 2, at.top + at.height / 2, at.width / 2, at.height / 2, px(style.borderTopLeftRadius)];
+    // Where the page moves the element meanwhile, its glass goes along and does not run after it.
+    if (this.path && !this.leaving && this.was) {
+      const by = [box[0] - this.was[0], box[1] - this.was[1]];
+      this.path.slice(0, this.flies ? 2 : 4).forEach((s, i) => { s.value += by[this.flies ? i : i >> 1]; });
+      this.tail?.forEach((s, i) => { s.value += by[i]; });
+    }
+    this.was = [box[0], box[1]];
     if (this.path) {
       const goal = this.leaving ?? (this.flies ? box : [at.left, at.right, at.top, at.bottom, box[4]]);
       this.path.forEach((s, i) => { s.target = goal[i]; });
@@ -783,8 +790,12 @@ const glass = (() => {
     for (const { p, at, box: [x, y, w, h] } of parts) if (p.path && at.width) reach(at.left, at.top, at.right, at.bottom); else reach(x - w, y - h, x + w, y + h);
     const drop = visible.find(p => p.from)?.from;
     if (drop) { const [x, y, w, h] = drop.box; reach(x - w, y - h, x + w, y + h); }
-    // Its tail is one more shape, which flows together with it.
-    for (const { p, style, box } of [...parts]) if (p.tail && parts.length < MOST) { const r = Math.min(box[2], box[3], 40) * .72; parts.push({ p, style, box: [p.tail[0].value, p.tail[1].value, r, r, r], tail: true }); }
+    // Its tail is one more shape, which flows together with it. The nearer it comes, the smaller it is: none is left when both are there.
+    for (const { p, style, box } of [...parts]) {
+      if (!p.tail || parts.length >= MOST) continue;
+      const r = Math.min(box[2], box[3], 40) * .72, behind = Math.min(1, Math.hypot(p.tail[0].value - box[0], p.tail[1].value - box[1]) / r);
+      if (behind > .02) parts.push({ p, style, box: [p.tail[0].value, p.tail[1].value, ...Array(3).fill(Math.max(1, r * behind))], tail: behind });
+    }
     if (!(x1 > x0 && y1 > y0) || y1 < -80 || y0 > innerHeight + 80) return moves;
     // On whole pixels, or the copy is blurred.
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -824,7 +835,7 @@ const glass = (() => {
     all.uShade = hues(own.getPropertyValue('--glass-shade'));
     all.uBehind = hues(own.getPropertyValue('--glass-behind') || 'rgba(0,0,0,0)');
     all.uVeil = token(own, '--glass-behind-blur', 0);
-    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + Math.max(...parts.map(({ p, tail }) => (tail ? 2 : p.swell.value))) * 14 : 0;
+    all.uMerge = parts.length > 1 ? token(root, '--glass-merge', 12) + Math.max(...parts.map(({ p, tail }) => (tail ? tail * 2 : p.swell.value))) * 14 : 0;
     all.uIor = dense.matches ? 1.02 : token(root, '--glass-ior', 1.5);
     all.uSplit = dense.matches ? 0 : token(root, '--glass-dispersion', .05);
     all.uFrom = drop ? [drop.box[0] - x0, drop.box[1] - y0, drop.box[2], drop.box[3]] : NONE;
@@ -1053,9 +1064,10 @@ const glass = (() => {
     /**
      * Lets a pane grow out of a place: a window out of its button. With `drop` it comes like water: a drop swells out
      * where somebody has pressed, hangs on a neck, lets go and spreads. `drop` is { x, above } for what opens beside it.
-     * What opens somewhere else is a drop that flies there first, with { x, y }. Without `from` it spreads in its own middle.
+     * What opens somewhere else is a drop that flies there first, with { x, y }, and begins to spread after `pause` seconds.
+     * Without `from` it spreads in its own middle.
      */
-    grow(el, from, { radius = from ? from.height / 2 : 0, drop } = {}) {
+    grow(el, from, { radius = from ? from.height / 2 : 0, drop, pause = .1 } = {}) {
       const p = pane(el);
       p.settle();
       p.leaving = null;
@@ -1069,9 +1081,9 @@ const glass = (() => {
         p.flies = true;
         p.path = start.map(v => new Spring(v));
         for (const i of [0, 1]) p.path[i].tune(215, .88, .03);
-        p.path[2].tune(215, swing(at.width / 2), from ? .1 : 0); p.path[3].tune(215, swing(at.height / 2), from ? .1 : 0);
+        p.path[2].tune(215, swing(at.width / 2), from ? pause : 0); p.path[3].tune(215, swing(at.height / 2), from ? pause : 0);
         // It is round as long as it is small.
-        p.path[4].tune(190, 1, from ? .2 : .06).value = 400;
+        p.path[4].tune(190, 1, from ? pause + .1 : .06).value = 400;
         p.there.value = p.there.target = 1;
         if (from) {
           p.from = spring(from, radius, drop, to);
@@ -1139,8 +1151,8 @@ const glass = (() => {
     /** What a drop leaves or falls into trembles. Above 0 it becomes larger first. */
     ripple(el, by) {
       if (calm.matches || !on) return;
-      const own = (el.matches('[data-glass]') ? [el] : [...el.querySelectorAll('[data-glass]')]).filter(one => panes.has(one));
-      for (const one of own) panes.get(one).swell.speed += by;
+      const own = el.matches('[data-glass]') ? [el] : [...el.querySelectorAll('[data-glass]')];
+      for (const one of own) pane(one).swell.speed += by;
       // A button of paper does it by a style.
       if (!own.length && el.matches('button, .button')) el.animate(by < 0 ? { scale: [1, .95, 1.02, 1] } : { scale: [1, 1.07, .985, 1] }, { duration: 340, easing: 'ease-out' });
       wake(60);
@@ -1539,15 +1551,62 @@ Dialog.sheet = sheet;
 const Confirm = (title, text, action, work, { from } = {}) => Dialog(title, close => h('div.stack', h('p', text), h('div.row.end',
   h('button', { type: 'button', onclick: close, autofocus: true }, '취소'), h('button.danger', { type: 'button', onclick: async () => { await work?.(); close(); } }, action))), { from });
 
-/** A message at the lower edge. With an offer { label, run } it has a button and stays longer. */
+/**
+ * Where a message comes from and goes back to: the message below it, the field at the bottom of the page, or else the
+ * lower edge of the window, as if water stood there.
+ */
+function shore(node) {
+  const at = node.getBoundingClientRect();
+  const x = at.left + at.width / 2;
+  let below = node.nextElementSibling;
+  while (below?.matches('.going')) below = below.nextElementSibling;
+  const field = below || node.closest('dialog') ? null : document.querySelector('.composer .well');
+  const from = (below ?? field)?.getBoundingClientRect();
+  if (from?.width && from.top >= at.bottom && from.top < innerHeight) return { from, below, radius: 22, drop: { x, y: from.top } };
+  return { from: new DOMRect(x - 60, innerHeight + 5, 120, 28), radius: 14, drop: { x, y: innerHeight + 5 } };
+}
+/** Changes what is in the tray. The messages that stay glide to their new places. `heir` takes the place of `twin`. */
+function shift(tray, change, twin, heir) {
+  const were = [...tray.children].map(el => [el === twin ? heir : el, el.getBoundingClientRect().top]);
+  change();
+  if (calm.matches) return;
+  for (const [el, was] of were) {
+    if (!el.isConnected) continue;
+    for (const old of el.getAnimations()) if (old.id === 'shift') old.cancel();
+    const by = was - el.getBoundingClientRect().top;
+    if (Math.abs(by) > .5) el.animate({ translate: [`0 ${by}px`, '0 0'] }, { id: 'shift', duration: 420, easing: 'cubic-bezier(.3, 1.3, .5, 1)' });
+  }
+  glass.wake(500);
+}
+/** A message at the lower edge. It rises there as a drop and spreads. With an offer { label, run } it has a button and stays longer. */
 function Toast(text, { bad = false, offer, stays = false } = {}) {
   let tray = document.querySelector('.toasts');
   if (!tray) { tray = h('div.toasts', { role: 'status', 'aria-live': 'polite' }); document.body.append(tray); }
-  for (const old of [...tray.children]) if (old.firstChild.nextSibling?.textContent === text || old.textContent.startsWith(text)) old.remove();
-  const node = h(`div.toast${bad ? '.bad' : ''}`, { 'data-glass': true, 'data-glass-stays': true }, h('span', text), offer && h('button.quiet', { type: 'button', onclick: () => { offer.run?.(); go(); } }, offer.label));
-  tray.append(node);
-  glass.appear(node);
-  const go = async () => { node.classList.add('going'); await glass.vanish(node); node.remove(); };
+  let gone = false;
+  const go = async () => {
+    if (gone || !node.isConnected) return;
+    gone = true;
+    node.inert = true;
+    const { from, below, ...way } = shore(node);
+    node.classList.add('going');
+    if (glass.running) {
+      if (below) setTimeout(() => glass.ripple(below, 30), 330);
+      await glass.shrink(node, from, way);
+    } else if (!calm.matches) await new Promise(done => { setTimeout(done, 170); });
+    shift(tray, () => node.remove());
+  };
+  const node = h(`div.toast${bad ? '.bad' : ''}`, { 'data-glass': true, 'data-glass-size': 'md', 'data-glass-stays': true },
+    h('div.inner', h('span', text), offer && h('button.quiet', { type: 'button', onclick: () => { offer.run?.(); go(); } }, offer.label)));
+  // The same once more is no second message. The one that is there trembles, and stays as long as a new one.
+  const twin = [...tray.children].find(old => old.textContent === node.textContent && !old.matches('.going'));
+  shift(tray, () => { twin?.remove(); tray.append(node); }, twin, node);
+  if (twin) glass.ripple(node, 40);
+  else {
+    if (glass.running) { const { from, below, ...way } = shore(node); glass.grow(node, from, { ...way, pause: .16 }); }
+    else node.classList.add('spreads');
+    node.classList.add('fresh');
+    setTimeout(() => node.classList.remove('fresh', 'spreads'), 700);
+  }
   if (!stays) setTimeout(go, offer ? 9000 : 4500);
   return node;
 }
